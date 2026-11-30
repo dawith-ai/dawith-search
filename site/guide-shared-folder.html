@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f7f4" />
+    <meta name="description" content="\\서버\공유폴더(UNC) 경로를 검색 위치로 추가하고, 크기·날짜가 ‘—’로 보이는 이유와 새 파일이 안 보일 때 해결 방법을 정리했습니다." />
+    <meta property="og:title" content="공유폴더(NAS)·네트워크 드라이브 문서까지 함께 찾는 법" />
+    <meta property="og:description" content="\\서버\공유폴더(UNC) 경로를 검색 위치로 추가하고, 크기·날짜가 ‘—’로 보이는 이유와 새 파일이 안 보일 때 해결 방법을 정리했습니다." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://dawith-search-guide.vercel.app/guide-shared-folder" />
+    <link rel="canonical" href="https://dawith-search-guide.vercel.app/guide-shared-folder" />
+    <title>공유폴더(NAS)·네트워크 드라이브 문서까지 함께 찾는 법 · Dawith Search</title>
+    <link rel="icon" href="./ci.png" type="image/png" />
+    <link rel="stylesheet" href="./styles.css" />
+      <script src="./effects.js" defer></script>
+      <script src="./ads.js" defer></script>
+    <style>
+.guide-meta{margin:14px 0 0;color:#5b6b62;font-size:14px}
+.guide-crumb{margin:0 0 12px;font-size:14px;color:#5b6b62}.guide-crumb a{color:inherit}
+.guide-body{max-width:760px;padding:28px 0 8px;color:#26352d;font-size:16.5px;line-height:1.85;word-break:keep-all}
+.guide-body h2{margin:38px 0 10px;color:#163d2e;font-size:22px;line-height:1.4;letter-spacing:-.02em}
+.guide-body h3{margin:24px 0 6px;color:#1f3a2c;font-size:18px}
+.guide-body p{margin:10px 0}.guide-body ul,.guide-body ol{margin:10px 0;padding-left:22px}.guide-body li{margin:6px 0}
+.guide-body code{background:#eef3ef;border-radius:6px;padding:1px 6px;font-size:.92em;word-break:break-all}
+.guide-pager{max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:36px 0 0;padding-top:20px;border-top:1px solid #dfe6df}
+.guide-pager a{display:block;border:1px solid #dfe6df;border-radius:12px;padding:12px 14px;background:#fff;text-decoration:none;color:#1f3a2c;line-height:1.5}
+.guide-pager small{display:block;color:#5b6b62;font-size:12.5px}.guide-pager .next{text-align:right}
+.guide-pager .to-list{grid-column:1/-1;text-align:center}
+.guide-list{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px;max-width:820px}
+.guide-card{border:1px solid #dfe6df;border-radius:12px;padding:16px 18px;background:#fff}
+.guide-card a{font-size:17px;font-weight:700;color:#163d2e;text-decoration:none}.guide-card a:hover{text-decoration:underline}
+.guide-card time{display:block;color:#5b6b62;font-size:13px;margin:0 0 4px}.guide-card p{margin:6px 0 0;line-height:1.7;color:#33413a}
+@media (max-width:640px){.guide-pager{grid-template-columns:1fr}.guide-pager .next{text-align:left}}
+</style>
+  </head>
+  <body class="dl-page">
+    <header class="dl-header">
+      <div class="dl-header-inner">
+        <a class="brand" href="./" aria-label="Dawith Search 홈"><img src="./ci.png" alt="" aria-hidden="true" /><span>Dawith <small>Search · 파일 작업대</small></span></a>
+        <span class="beta-badge" title="Windows·macOS 오픈베타">오픈베타</span>
+        <nav class="dl-nav" aria-label="사이트 메뉴">
+          <a href="./">홈</a>
+          <a href="./#showcase">기능 미리보기</a>
+          <a href="./#scope">검색 범위</a>
+          <a href="./#install">설치</a>
+          <a href="./#howto">사용 방법</a>
+          <a href="./download.html">다운로드</a>
+          <a href="./faq.html">자주 묻는 질문</a>
+          <a href="./updates.html">업데이트 소식</a>
+          <a class="active" href="./guides.html">활용 가이드</a>
+          <a href="./help.html">도움말</a>
+          <a href="./contact.html">문의</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="dl-main">
+      <article class="dl-hero guide-article" id="top">
+        <p class="guide-crumb"><a href="./guides.html">활용 가이드</a> › 3편</p>
+        <h1>공유폴더(NAS)·네트워크 드라이브 문서까지 함께 찾는 법</h1>
+        <p class="guide-meta">작성 <time datetime="2026-11-30">2026년 11월 30일</time> · 수정 <time datetime="2026-11-30">2026년 11월 30일</time> · 읽는 시간 약 5분 · Dawith Search 안내팀</p>
+        <div class="guide-body">
+<p>복지관 문서는 대개 한곳에 모여 있지 않습니다. 개인 PC 바탕화면에 임시로 저장한 파일, 팀 공유폴더에 올린 결재본, 사무실 NAS에 쌓인 몇 년 치 사업 자료가 따로따로 있습니다. 인수인계를 받은 신입 직원이 가장 먼저 헤매는 곳도 바로 이 공유폴더입니다. Dawith Search는 내 PC의 로컬 드라이브는 처음부터 자동으로 검색하지만, 공유폴더·NAS·외장 디스크는 <b>직접 추가한 곳만</b> 검색합니다. 한 번만 등록해 두면 이후에는 내 PC 파일과 공유폴더 파일이 한 결과 목록에 함께 나옵니다.</p>
+
+<h2>추가하기 전에 확인할 것</h2>
+<ol>
+  <li><b>탐색기에서 열리는지</b> 먼저 확인합니다. 주소창에 <code>\\서버이름\공유폴더</code>를 넣어 열리지 않으면 Dawith Search에서도 읽을 수 없습니다. 비밀번호를 물어보면 탐색기에서 먼저 로그인해 두세요.</li>
+  <li><b>경로를 정확히 알아 둡니다.</b> 전산 담당자에게 받은 안내문이나, 탐색기에서 공유폴더를 연 뒤 주소창을 눌렀을 때 보이는 경로를 그대로 적어 두면 됩니다. 예를 들어 <code>\\NAS01\사업팀</code> 같은 모양입니다.</li>
+  <li><b>같은 Windows 계정으로</b> 앱을 씁니다. 공유폴더 권한은 Windows 계정에 붙어 있어서, 권한이 있는 계정으로 로그인한 상태에서 앱을 실행해야 합니다.</li>
+</ol>
+
+<h2>Windows에서 공유폴더 추가하기</h2>
+<ol>
+  <li>Dawith Search 제목 표시줄 오른쪽의 <b>설정</b>을 열고 <b>검색 위치</b>로 갑니다. 기능 화면이라면 왼쪽 사이드바 '검색 범위' 옆 <b>＋</b>를 눌러도 됩니다.</li>
+  <li><b>폴더·공유 위치 추가</b>를 누릅니다.</li>
+  <li>경로를 알고 있으면 <b>공유폴더 경로 입력</b>을 누르고 <code>\\NAS01\사업팀</code>처럼 입력한 뒤 <b>연결 확인 및 추가</b>를 누릅니다. 앱이 먼저 접속되는지 확인하고, 되면 검색 위치에 넣습니다.</li>
+  <li>경로를 모르면 <b>폴더·드라이브 선택</b>을 눌러 탐색기 창에서 직접 고를 수 있습니다.</li>
+</ol>
+<p>처음 추가하면 그 폴더의 파일 목록을 만드느라 시간이 조금 걸립니다. 로컬 디스크보다 네트워크가 느리기 때문에 파일이 많은 NAS라면 몇 분이 걸리기도 합니다. 목록을 만드는 동안에도 이미 읽은 파일부터 검색됩니다.</p>
+
+<h2>Z: 드라이브보다 \\서버\공유폴더 경로를 권장하는 이유</h2>
+<p>많은 기관이 공유폴더를 'Z: 드라이브'처럼 드라이브 문자로 연결해 씁니다. 이 방식도 쓸 수는 있지만, 가능하면 <code>\\서버\공유폴더</code> 형태의 경로(UNC 경로)로 추가하는 편이 안정적입니다. 관리자 권한으로 실행한 프로그램과 일반 프로그램은 드라이브 연결 상태를 따로 갖고 있어서, 탐색기에서는 Z:가 보이는데 앱에서는 안 보이는 일이 생길 수 있기 때문입니다. Z:가 실제로 어느 경로인지 모르겠다면 탐색기에서 Z: 드라이브를 오른쪽 클릭해 속성을 보거나 전산 담당자에게 물어보세요.</p>
+
+<h2>macOS에서는</h2>
+<p>Mac에서는 Finder에서 공유폴더에 먼저 연결합니다(Finder 메뉴의 '서버에 연결'). 연결되면 <code>/Volumes/공유폴더이름</code> 경로가 생기는데, 이 경로를 검색 위치로 추가하면 됩니다. Mac을 다시 켜면 연결이 풀릴 수 있으니, 검색이 안 될 때는 Finder에서 다시 연결됐는지 먼저 보세요.</p>
+
+<h2>결과에 크기·날짜가 '—'로 나오는 것은 정상입니다</h2>
+<p>공유폴더 파일은 결과 목록에서 크기와 수정 날짜가 '—'로 표시됩니다. 파일마다 이 정보를 네트워크로 읽으면 검색이 크게 느려지기 때문에 일부러 비워 둔 것입니다. 날짜나 크기로 걸러야 할 때는 <code>dm:</code>, <code>size:</code> 조건을 그대로 쓰면 됩니다. 이때는 앱이 실제로 정보를 읽어 오느라 몇 초 걸릴 수 있습니다. 이름 조건을 먼저 넣어 범위를 줄이면 훨씬 빨라집니다.</p>
+<ul>
+  <li>느린 예: <code>dm:lastweek</code>만 입력 → 공유폴더 전체 파일의 날짜를 읽음</li>
+  <li>빠른 예: <code>사례회의 ext:hwp dm:lastweek</code> → 이름이 맞는 파일만 날짜를 확인</li>
+</ul>
+
+<h2>새로 올린 파일이 안 보일 때</h2>
+<p>내 PC에서 만든 파일은 Windows 기준 1초 안팎으로 결과에 반영되지만, 다른 직원이 공유폴더에 올린 파일은 바로 잡히지 않을 수 있습니다. 이럴 때는 <b>설정 → 검색 위치</b>에서 <b>추가한 위치 다시 읽기</b>를 누르세요. 그래도 안 보이면 아래 순서로 확인합니다.</p>
+<ol>
+  <li>탐색기에서 그 공유폴더가 여전히 열리는지 봅니다. 출장이나 재부팅 뒤에는 연결이 끊겨 있는 경우가 많습니다.</li>
+  <li>연결이 살아 있는데도 안 되면, 검색 위치에서 그 경로를 <b>제거</b>한 뒤 <code>\\서버\공유폴더</code> 형식으로 다시 추가합니다.</li>
+</ol>
+
+<h2>실무에서 써 보면 좋은 구성</h2>
+<p>예를 들어 사례관리팀이라면 팀 공유폴더(<code>\\NAS01\사례관리</code>)와 기관 공통 서식 폴더(<code>\\NAS01\공통서식</code>) 두 곳만 추가해 두면 충분합니다. 공유폴더 전체를 통째로 넣기보다 실제로 자주 여는 폴더만 넣으면 첫 목록이 빨리 만들어지고 결과도 덜 복잡합니다. 반대로 검색하고 싶지 않은 드라이브(개인 USB, 구글 드라이브 같은 동기화 폴더)는 검색 위치에서 <b>제거</b>로 뺄 수 있고, '검색에서 뺀 드라이브'에서 언제든 다시 넣을 수 있습니다.</p>
+
+<h2>주의할 점</h2>
+<ul>
+  <li>Dawith Search는 공유폴더 권한을 넘어서지 않습니다. 내 계정으로 열 수 없는 폴더는 검색에도 나오지 않습니다.</li>
+  <li>공유폴더 파일을 결과에서 지우면 공유폴더의 원본이 지워집니다. 다른 직원이 쓰는 파일일 수 있으니 삭제는 신중하게 하세요.</li>
+  <li>공유폴더 문서의 <b>내용</b>까지 검색하려면 본문 검색을 따로 켜고 그 폴더를 넣어야 합니다. 처음 읽을 때 네트워크 속도만큼 오래 걸립니다. 자세한 내용은 <a href="./guide-hwp-content.html">한글 문서 본문으로 찾기</a>를 보세요.</li>
+</ul>
+        </div>
+        <nav class="guide-pager" aria-label="다른 글">
+          <a class="prev" href="./guide-search-syntax.html"><small>← 이전 글</small>업무 파일을 1초 만에 찾는 검색어 쓰는 법</a>
+          <a class="next" href="./guide-hwp-content.html"><small>다음 글 →</small>한글(HWP·HWPX) 문서를 본문 내용으로 찾는 법과 안 되는 경우</a>
+          <a class="to-list" href="./guides.html">활용 가이드 목록 보기</a>
+        </nav>
+      </article>
+    </main>
+
+    <footer class="site-footer dl-footer"><span class="footer-brand">Dawith Search</span><span>파일은 이 PC 밖으로 나가지 않습니다.</span><span><a href="./download.html">다운로드</a> · <a href="./faq.html">자주 묻는 질문</a> · <a href="./guides.html">활용 가이드</a> · <a href="./help.html">도움말</a> · <a href="./contact.html">문의</a> · <a href="./updates.html">업데이트 소식</a> · <a href="https://github.com/dawith-ai/dawith-search/releases" target="_blank" rel="noreferrer">릴리스</a> · <a href="./opensource.html#license">라이선스</a></span><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다.</span><span class="credit-line">한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span><span class="footer-tm footer-legal">© 2026 Dawith AI · MIT License · <a href="./privacy.html">개인정보처리방침</a> · <a href="./terms.html">이용약관</a> · <a href="./privacy.html#data">데이터 처리 안내</a> · <a href="./privacy.html#overseas">해외 서버 안내</a> · <a href="./privacy.html#cookies">광고·쿠키 안내</a></span><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
+  </body>
+</html>

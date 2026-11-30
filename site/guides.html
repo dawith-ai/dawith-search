@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f7f4" />
+    <meta name="description" content="Dawith Search 활용 가이드: 검색어 쓰는 법, 공유폴더(NAS) 검색, 한글(HWP) 본문 검색과 DRM 한계, 파일 이름 규칙, 개인정보 파일 관리, 첫 설치 흐름." />
+    <meta property="og:title" content="Dawith Search 활용 가이드" />
+    <meta property="og:description" content="Dawith Search 활용 가이드: 검색어 쓰는 법, 공유폴더(NAS) 검색, 한글(HWP) 본문 검색과 DRM 한계, 파일 이름 규칙, 개인정보 파일 관리, 첫 설치 흐름." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dawith-search-guide.vercel.app/guides" />
+    <link rel="canonical" href="https://dawith-search-guide.vercel.app/guides" />
+    <title>활용 가이드 · Dawith Search</title>
+    <link rel="icon" href="./ci.png" type="image/png" />
+    <link rel="stylesheet" href="./styles.css" />
+      <script src="./effects.js" defer></script>
+      <script src="./ads.js" defer></script>
+    <style>
+.guide-meta{margin:14px 0 0;color:#5b6b62;font-size:14px}
+.guide-crumb{margin:0 0 12px;font-size:14px;color:#5b6b62}.guide-crumb a{color:inherit}
+.guide-body{max-width:760px;padding:28px 0 8px;color:#26352d;font-size:16.5px;line-height:1.85;word-break:keep-all}
+.guide-body h2{margin:38px 0 10px;color:#163d2e;font-size:22px;line-height:1.4;letter-spacing:-.02em}
+.guide-body h3{margin:24px 0 6px;color:#1f3a2c;font-size:18px}
+.guide-body p{margin:10px 0}.guide-body ul,.guide-body ol{margin:10px 0;padding-left:22px}.guide-body li{margin:6px 0}
+.guide-body code{background:#eef3ef;border-radius:6px;padding:1px 6px;font-size:.92em;word-break:break-all}
+.guide-pager{max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:36px 0 0;padding-top:20px;border-top:1px solid #dfe6df}
+.guide-pager a{display:block;border:1px solid #dfe6df;border-radius:12px;padding:12px 14px;background:#fff;text-decoration:none;color:#1f3a2c;line-height:1.5}
+.guide-pager small{display:block;color:#5b6b62;font-size:12.5px}.guide-pager .next{text-align:right}
+.guide-pager .to-list{grid-column:1/-1;text-align:center}
+.guide-list{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px;max-width:820px}
+.guide-card{border:1px solid #dfe6df;border-radius:12px;padding:16px 18px;background:#fff}
+.guide-card a{font-size:17px;font-weight:700;color:#163d2e;text-decoration:none}.guide-card a:hover{text-decoration:underline}
+.guide-card time{display:block;color:#5b6b62;font-size:13px;margin:0 0 4px}.guide-card p{margin:6px 0 0;line-height:1.7;color:#33413a}
+@media (max-width:640px){.guide-pager{grid-template-columns:1fr}.guide-pager .next{text-align:left}}
+</style>
+  </head>
+  <body class="dl-page">
+    <header class="dl-header">
+      <div class="dl-header-inner">
+        <a class="brand" href="./" aria-label="Dawith Search 홈"><img src="./ci.png" alt="" aria-hidden="true" /><span>Dawith <small>Search · 파일 작업대</small></span></a>
+        <span class="beta-badge" title="Windows·macOS 오픈베타">오픈베타</span>
+        <nav class="dl-nav" aria-label="사이트 메뉴">
+          <a href="./">홈</a>
+          <a href="./#showcase">기능 미리보기</a>
+          <a href="./#scope">검색 범위</a>
+          <a href="./#install">설치</a>
+          <a href="./#howto">사용 방법</a>
+          <a href="./download.html">다운로드</a>
+          <a href="./faq.html">자주 묻는 질문</a>
+          <a href="./updates.html">업데이트 소식</a>
+          <a class="active" href="./guides.html" aria-current="page">활용 가이드</a>
+          <a href="./help.html">도움말</a>
+          <a href="./contact.html">문의</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="dl-main">
+      <section class="dl-hero" id="top">
+        <h1>활용 가이드</h1>
+        <p class="dl-lead">복지관·기관 실무에서 Dawith Search를 더 잘 쓰는 방법을 글로 정리했습니다. 설치 첫날부터 검색어 쓰는 법, 공유폴더와 한글 문서 본문 검색, 파일 이름 규칙과 개인정보 파일 관리까지 순서대로 읽으면 됩니다. 버튼 위치처럼 짧은 답은 <a href="./faq.html">자주 묻는 질문</a>과 <a href="./help.html">도움말</a>에 있습니다.</p>
+        <p class="dl-lead"><b>마지막 수정: 2026년 11월 30일</b> · 글 6편</p>
+        <ol class="guide-list">
+          <li class="guide-card"><time datetime="2026-11-30">2026.11.30 · 1편</time><a href="./guide-first-setup.html">설치 후 첫 색인부터 매일 쓰는 흐름까지 (Windows·macOS)</a><p>Dawith Search 설치, 첫 색인(파일 목록 만들기), 매일 출근해서 쓰는 순서, 트레이와 업데이트까지 Windows·macOS 차이와 함께 안내합니다.</p></li>
+          <li class="guide-card"><time datetime="2026-11-30">2026.11.30 · 2편</time><a href="./guide-search-syntax.html">업무 파일을 1초 만에 찾는 검색어 쓰는 법</a><p>단어 하나, 띄어쓰기(AND), ext: 확장자, dm: 날짜, 제외(!)와 또는(|)까지 복지관 실무 예시로 익히는 Dawith Search 검색 문법.</p></li>
+          <li class="guide-card"><time datetime="2026-11-30">2026.11.30 · 3편</time><a href="./guide-shared-folder.html">공유폴더(NAS)·네트워크 드라이브 문서까지 함께 찾는 법</a><p>\\서버\공유폴더(UNC) 경로를 검색 위치로 추가하고, 크기·날짜가 ‘—’로 보이는 이유와 새 파일이 안 보일 때 해결 방법을 정리했습니다.</p></li>
+          <li class="guide-card"><time datetime="2026-11-30">2026.11.30 · 4편</time><a href="./guide-hwp-content.html">한글(HWP·HWPX) 문서를 본문 내용으로 찾는 법과 안 되는 경우</a><p>본문 검색을 켜고 HWP·HWPX·Office·PDF 문서 속 단어로 찾는 법, 암호·DRM 문서와 스캔본이 검색되지 않는 이유를 설명합니다.</p></li>
+          <li class="guide-card"><time datetime="2026-11-30">2026.11.30 · 5편</time><a href="./guide-file-naming.html">나중에 검색이 쉬워지는 기관 문서 파일 이름 짓기 규칙</a><p>날짜_사업명_문서종류_버전 순서로 이름을 붙이는 법, 실명을 넣지 않는 이유, 이미 쌓인 파일을 태그로 보완하는 방법.</p></li>
+          <li class="guide-card"><time datetime="2026-11-30">2026.11.30 · 6편</time><a href="./guide-privacy-files.html">개인정보가 담긴 파일을 안전하게 찾고 관리하는 습관</a><p>명단·신청서·동의서 파일을 이름과 본문으로 찾아 정리하는 순서, 본문 검색을 잠깐 켰다 끄는 이유, 평소에 들이면 좋은 습관.</p></li>
+        </ol>
+      </section>
+    </main>
+
+    <footer class="site-footer dl-footer"><span class="footer-brand">Dawith Search</span><span>파일은 이 PC 밖으로 나가지 않습니다.</span><span><a href="./download.html">다운로드</a> · <a href="./faq.html">자주 묻는 질문</a> · <a href="./guides.html">활용 가이드</a> · <a href="./help.html">도움말</a> · <a href="./contact.html">문의</a> · <a href="./updates.html">업데이트 소식</a> · <a href="https://github.com/dawith-ai/dawith-search/releases" target="_blank" rel="noreferrer">릴리스</a> · <a href="./opensource.html#license">라이선스</a></span><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다.</span><span class="credit-line">한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span><span class="footer-tm footer-legal">© 2026 Dawith AI · MIT License · <a href="./privacy.html">개인정보처리방침</a> · <a href="./terms.html">이용약관</a> · <a href="./privacy.html#data">데이터 처리 안내</a> · <a href="./privacy.html#overseas">해외 서버 안내</a> · <a href="./privacy.html#cookies">광고·쿠키 안내</a></span><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
+  </body>
+</html>

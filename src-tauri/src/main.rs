@@ -2418,12 +2418,39 @@ fn window_close(window: Window) -> Result<(), String> {
     window.hide().map_err(|error| error.to_string())
 }
 
+/// Brings the window back from the tray. On two monitors it used to reappear
+/// wherever it was last (often the other screen), and Windows may keep a
+/// background app's window behind others, so it looked like nothing opened.
 fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.show();
         let _ = window.unminimize();
+        let _ = window.show();
+        move_to_cursor_monitor(&window);
+        // Topmost for a moment puts it above the other windows.
+        let _ = window.set_always_on_top(true);
+        let _ = window.set_always_on_top(false);
         let _ = window.set_focus();
     }
+}
+
+/// Centers the window on the monitor under the mouse when it is on another
+/// monitor (or on one that is no longer connected).
+fn move_to_cursor_monitor(window: &tauri::WebviewWindow) {
+    let Ok(cursor) = window.cursor_position() else { return };
+    let Ok(Some(target)) = window.monitor_from_point(cursor.x, cursor.y) else { return };
+    let (Ok(position), Ok(size)) = (window.outer_position(), window.outer_size()) else { return };
+    let center_x = position.x + size.width as i32 / 2;
+    let center_y = position.y + size.height as i32 / 2;
+    let (area, area_size) = (target.position(), target.size());
+    let inside = center_x >= area.x && center_x < area.x + area_size.width as i32 && center_y >= area.y && center_y < area.y + area_size.height as i32;
+    if inside {
+        return;
+    }
+    let width = size.width.min(area_size.width) as i32;
+    let height = size.height.min(area_size.height) as i32;
+    let x = area.x + (area_size.width as i32 - width) / 2;
+    let y = area.y + (area_size.height as i32 - height) / 2;
+    let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {

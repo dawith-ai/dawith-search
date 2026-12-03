@@ -1117,8 +1117,11 @@ pub fn search(data_dir: &Path, query: &Query, limit: usize) -> (Vec<Value>, usiz
             })
             .collect();
         let total = hits.len();
-        // Name matches first, then the most recently changed documents.
-        hits.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+        // Same blend as file-name search: a name that also has the word
+        // counts as a better match, and recent documents get extra points.
+        let now = crate::fastindex::now_millis();
+        let score = |hit: &(bool, u64, Value)| crate::fastindex::relevance_score(if hit.0 { 1 } else { 3 }, hit.1, now);
+        hits.sort_by(|a, b| score(b).cmp(&score(a)).then_with(|| b.1.cmp(&a.1)));
         (hits.into_iter().take(limit).map(|(_, _, record)| record).collect(), total)
     })
     .unwrap_or_default()

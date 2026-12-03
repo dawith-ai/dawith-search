@@ -904,9 +904,9 @@ fn mac_spotlight_expression(query: &str) -> String {
     }
 }
 
-/// Same order as the Windows/Linux index: exact name, then starts with the
-/// first word, then word start, then anywhere; newest first within a rank.
-/// A clicked column (`sortBy`) overrides it.
+/// How well a name matches, as in the Windows/Linux index: 0 exact name,
+/// 1 starts with the first word, 2 word start, 3 anywhere. Combined with
+/// recency in fastindex::relevance_score; a clicked column overrides it.
 fn name_rank(name: &str, terms: &[String]) -> u8 {
     let lower = name.to_lowercase();
     let whole = terms.join(" ").to_lowercase();
@@ -927,6 +927,7 @@ fn name_rank(name: &str, terms: &[String]) -> u8 {
 
 fn sort_records(records: &mut [Value], query: &str, sort_by: Option<&str>, descending: bool) {
     let terms = query_terms(query);
+    let now = fastindex::now_millis();
     let text = |record: &Value, key: &str| record.get(key).and_then(Value::as_str).unwrap_or("").to_lowercase();
     let number = |record: &Value, key: &str| record.get(key).and_then(Value::as_u64).unwrap_or(0);
     records.sort_by(|a, b| {
@@ -937,8 +938,8 @@ fn sort_records(records: &mut [Value], query: &str, sort_by: Option<&str>, desce
             "mtime" => number(a, "mtime").cmp(&number(b, "mtime")),
             "ext" => text(a, "ext").cmp(&text(b, "ext")).then_with(|| text(a, "name").cmp(&text(b, "name"))),
             _ => {
-                let rank = |record: &Value| name_rank(record.get("name").and_then(Value::as_str).unwrap_or(""), &terms);
-                return rank(a).cmp(&rank(b)).then_with(|| number(b, "mtime").cmp(&number(a, "mtime"))).then_with(|| text(a, "name").cmp(&text(b, "name")));
+                let score = |record: &Value| fastindex::relevance_score(name_rank(record.get("name").and_then(Value::as_str).unwrap_or(""), &terms), number(record, "mtime"), now);
+                return score(b).cmp(&score(a)).then_with(|| number(b, "mtime").cmp(&number(a, "mtime"))).then_with(|| text(a, "name").cmp(&text(b, "name")));
             }
         };
         if descending { ordering.reverse() } else { ordering }
@@ -1440,6 +1441,9 @@ fn search_local_index(
         let total = matched.len();
         let sort = fastindex::SortKey::from_option(options.get("sortBy").and_then(Value::as_str));
         let descending = options.get("sortOrder").and_then(Value::as_str) == Some("desc");
+        // Default order: match quality and recency together, as in the fast path.
+        let now = fastindex::now_millis();
+        let score = |entry: &fastindex::Entry| fastindex::relevance_score(name_rank(&entry.name, &positive), entry.mtime, now);
         matched.sort_by(|a, b| {
             let (ea, eb) = (&index.entries[a.0 as usize], &index.entries[b.0 as usize]);
             let ordering = match sort {
@@ -1447,8 +1451,7 @@ fn search_local_index(
                 fastindex::SortKey::Modified => ea.mtime.cmp(&eb.mtime),
                 fastindex::SortKey::Path => index.dir_of(ea).cmp(index.dir_of(eb)),
                 fastindex::SortKey::Extension => fastindex::entry_extension(ea).cmp(fastindex::entry_extension(eb)),
-                // Default order: most recently modified first.
-                fastindex::SortKey::Relevance => eb.mtime.cmp(&ea.mtime),
+                fastindex::SortKey::Relevance => score(eb).cmp(&score(ea)).then_with(|| eb.mtime.cmp(&ea.mtime)),
                 _ => std::cmp::Ordering::Equal,
             }
             .then_with(|| ea.lower.cmp(&eb.lower));

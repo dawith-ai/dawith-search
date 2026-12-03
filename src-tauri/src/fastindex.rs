@@ -48,6 +48,23 @@ impl SortKey {
     }
 }
 
+pub fn now_millis() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|time| time.as_millis() as u64).unwrap_or(0)
+}
+
+/// One score for the default result order: how well the name matches
+/// (rank 0 exact, 1 starts with the query, 2 word start, 3 anywhere) plus
+/// how recently the file changed. Recency starts at 40 points and fades
+/// with a half-life of about four months, so a file changed this week with
+/// the word in its name can pass an old exact match, while old files need
+/// a better name match to stay on top.
+pub fn relevance_score(rank: u8, mtime: u64, now: u64) -> u32 {
+    let accuracy = [100u32, 70, 50, 30][rank.min(3) as usize];
+    let age_days = now.saturating_sub(mtime) as f64 / 86_400_000.0;
+    let recency = if mtime == 0 { 0.0 } else { 40.0 * (-age_days / 180.0).exp() };
+    accuracy + recency.round() as u32
+}
+
 fn extension_of(lower: &str) -> &str {
     lower.rsplit_once('.').map(|(_, ext)| ext).unwrap_or("")
 }
@@ -211,21 +228,28 @@ impl FastIndex {
             .map(|(index, _)| index as u32)
             .collect();
         let total = hits.len();
-        // Better matches first, then the most recently modified, then by name.
+        // Match quality and recency together decide the order (see relevance_score).
         let whole = terms.join(" ");
         let first_term = terms.first().map(String::as_str).unwrap_or("");
         let first_pattern = patterns.first().and_then(Option::as_ref);
-        let ranks: HashMap<u32, u8> = if first_term.is_empty() || sort != SortKey::Relevance {
+        let now = now_millis();
+        let scores: HashMap<u32, u32> = if sort != SortKey::Relevance {
             HashMap::new()
         } else {
-            hits.par_iter().map(|hit| (*hit, Self::rank(&self.entries[*hit as usize].lower, first_term, first_pattern, &whole))).collect()
+            hits.par_iter()
+                .map(|hit| {
+                    let entry = &self.entries[*hit as usize];
+                    let rank = if first_term.is_empty() { 3 } else { Self::rank(&entry.lower, first_term, first_pattern, &whole) };
+                    (*hit, relevance_score(rank, entry.mtime, now))
+                })
+                .collect()
         };
         let by_name = |a: &u32, b: &u32| -> Ordering {
             let (ea, eb) = (&self.entries[*a as usize], &self.entries[*b as usize]);
             let ordering = match sort {
                 SortKey::Relevance => {
-                    let rank = |hit: &u32| ranks.get(hit).copied().unwrap_or(3);
-                    rank(a).cmp(&rank(b)).then_with(|| eb.mtime.cmp(&ea.mtime)).then_with(|| ea.lower.cmp(&eb.lower))
+                    let score = |hit: &u32| scores.get(hit).copied().unwrap_or(0);
+                    score(b).cmp(&score(a)).then_with(|| eb.mtime.cmp(&ea.mtime)).then_with(|| ea.lower.cmp(&eb.lower))
                 }
                 SortKey::Name => ea.lower.cmp(&eb.lower),
                 SortKey::Path => self.dir_of(ea).cmp(self.dir_of(eb)).then_with(|| ea.lower.cmp(&eb.lower)),
@@ -464,6 +488,32 @@ mod tests {
             ("회의 잘잇.hwp".to_string(), 900),    // word start
             ("프로젝트잘잇.txt".to_string(), 999), // anywhere
         ]);
+    }
+
+    #[test]
+    fn recent_files_rise_with_match_quality() {
+        let day = 86_400_000u64;
+        let now = now_millis();
+        let mut index = FastIndex::default();
+        let dir = index.add_dir(r"C:Docs");
+        index.push(dir, "잘잇수다", 0, now - 900 * day, true);          // starts with, 2.5 years old
+        index.push(dir, "잘잇.pdf", 1, now - 700 * day, false);          // exact, 2 years old
+        index.push(dir, "잘잇수다 카드뉴스.pdf", 1, now - 3 * day, false); // starts with, this week
+        index.push(dir, "회의 잘잇.hwp", 1, now - day, false);           // word start, yesterday
+        index.push(dir, "프로젝트잘잇.txt", 1, now - 400 * day, false);  // anywhere, a year old
+        let (hits, _) = index.search_typed(&["잘잇".to_string()], false, 10, |_, _| true);
+        let names: Vec<String> = hits.iter().map(|i| index.entries[*i as usize].name.to_string()).collect();
+        assert_eq!(names, vec![
+            "잘잇수다 카드뉴스.pdf", // 70 + 39
+            "잘잇.pdf",              // 100 + 1
+            "회의 잘잇.hwp",         // 50 + 40
+            "잘잇수다",              // 70 + 0
+            "프로젝트잘잇.txt",      // 30 + 4
+        ]);
+        // Recency fades: today 40, about four months 20, a year about 5.
+        assert_eq!(relevance_score(3, now, now), 70);
+        assert_eq!(relevance_score(3, now - 125 * day, now), 50);
+        assert!(relevance_score(3, now - 365 * day, now) <= 36);
     }
 
     #[test]

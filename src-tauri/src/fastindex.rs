@@ -162,7 +162,8 @@ impl FastIndex {
         } else if dir.ends_with('\\') || dir.ends_with('/') {
             format!("{dir}{}", entry.name)
         } else {
-            format!("{dir}\\{}", entry.name)
+            let separator = if dir.contains('\\') { '\\' } else { std::path::MAIN_SEPARATOR };
+            format!("{dir}{separator}{}", entry.name)
         }
     }
 

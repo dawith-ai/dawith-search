@@ -269,12 +269,12 @@ fn is_allowed_path(path: &Path, config: &Value) -> bool {
     let candidate = normalize_path(path);
     config_roots(config).iter().any(|root| {
         let scope = normalize_path(root);
-        let scope = if scope.len() > 1 {
-            scope.trim_end_matches('/').to_string()
+        if scope == "/" {
+            candidate.starts_with('/')
         } else {
-            scope
-        };
-        candidate == scope || candidate.starts_with(&format!("{scope}/"))
+            let scope = scope.trim_end_matches('/').to_string();
+            candidate == scope || candidate.starts_with(&format!("{scope}/"))
+        }
     })
 }
 

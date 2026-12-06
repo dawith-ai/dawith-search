@@ -1,6 +1,6 @@
 {
   "name": "dawith-search",
-  "version": "1.3.29",
+  "version": "1.3.30",
   "description": "Dawith Search - cross-platform local file search with an Everything-compatible syntax, saved workspaces and Quick Look",
   "main": "src/main/main.js",
   "bin": {
@@ -99,5 +99,8 @@
     "nsisWeb": {
       "artifactName": "DawithSearch-${version}-web-setup.exe"
     }
+  },
+  "overrides": {
+    "tar": "^8.1.3"
   }
 }

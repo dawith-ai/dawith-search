@@ -317,6 +317,39 @@ fn path_record(path: &Path) -> Option<Value> {
     }))
 }
 
+fn spotlight_record(path: &Path) -> Option<Value> {
+    if let Some(record) = path_record(path) {
+        return Some(record);
+    }
+    let error = fs::metadata(path).err()?;
+    spotlight_record_without_metadata(path, error.kind())
+}
+
+fn spotlight_record_without_metadata(path: &Path, error_kind: std::io::ErrorKind) -> Option<Value> {
+    if error_kind != std::io::ErrorKind::PermissionDenied {
+        return None;
+    }
+    let name = path.file_name()?.to_string_lossy().into_owned();
+    let parent = path.parent().unwrap_or_else(|| Path::new("."));
+    let ext = path
+        .extension()
+        .map(|value| value.to_string_lossy().to_ascii_lowercase())
+        .unwrap_or_default();
+    Some(json!({
+        "name": name,
+        "path": parent.to_string_lossy(),
+        "fullPath": path.to_string_lossy(),
+        "size": 0,
+        "mtime": 0,
+        "ctime": 0,
+        "isDir": false,
+        "ext": ext,
+        "tags": [],
+        "starred": false,
+        "metaUnknown": true
+    }))
+}
+
 fn excluded_names(config: &Value) -> Vec<String> {
     config
         .get("excludeFolders")
@@ -985,7 +1018,7 @@ fn search_spotlight(query: &str, roots: &[PathBuf], options: &Value, limit: usiz
             }
         }
     }
-    let mut records: Vec<Value> = paths.iter().filter_map(|path| path_record(Path::new(path))).collect();
+    let mut records: Vec<Value> = paths.iter().filter_map(|path| spotlight_record(Path::new(path))).collect();
     let sort_by = options.get("sortBy").and_then(Value::as_str);
     let descending = options.get("sortOrder").and_then(Value::as_str) == Some("desc");
     sort_records(&mut records, query, sort_by, descending);
@@ -2787,6 +2820,19 @@ mod tests {
             "kMDItemFSName == \"*kakao*\"cd"
         );
         assert_eq!(SPOTLIGHT_COMMAND, "/usr/bin/mdfind");
+    }
+
+    #[test]
+    fn spotlight_keeps_indexed_path_when_metadata_cannot_be_read() {
+        let path = Path::new("/__dawith_search_missing_metadata__/news-au-entry.pdf");
+        assert!(spotlight_record(path).is_none());
+
+        let record = spotlight_record_without_metadata(path, std::io::ErrorKind::PermissionDenied).unwrap();
+        assert_eq!(record["name"], "news-au-entry.pdf");
+        assert_eq!(record["ext"], "pdf");
+        assert_eq!(record["metaUnknown"], true);
+        assert_eq!(record["fullPath"], path.to_string_lossy().as_ref());
+        assert!(spotlight_record_without_metadata(path, std::io::ErrorKind::NotFound).is_none());
     }
 
     #[test]

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f4f7f4" />
+    <meta name="theme-color" content="#f7f5f0" />
     <meta name="description" content="Dawith Search 자주 묻는 질문: 설치 경고, 첫 실행 색인, 공유폴더(NAS) 검색, HWP 본문·DRM 문서, 개인정보, 문제 해결." />
     <meta property="og:title" content="Dawith Search 자주 묻는 질문" />
     <meta property="og:description" content="설치, 검색, 공유폴더, 한글(HWP) 문서, 개인정보에 대한 질문과 답." />
@@ -11,31 +11,14 @@
     <title>자주 묻는 질문 · Dawith Search</title>
     <link rel="icon" href="./ci.png" type="image/png" />
     <link rel="stylesheet" href="./styles.css" />
-      <script src="./effects.js" defer></script>
       <script src="./ads.js" defer></script>
   </head>
   <body class="dl-page">
-    <header class="dl-header">
-      <div class="dl-header-inner">
-        <a class="brand" href="./" aria-label="Dawith Search 홈"><img src="./ci.png" alt="" aria-hidden="true" /><span>Dawith <small>Search · 파일 작업대</small></span></a>
-        <span class="beta-badge" title="Windows·macOS 오픈베타">오픈베타</span>
-        <nav class="dl-nav" aria-label="사이트 메뉴">
-          <a href="./">홈</a>
-          <a href="./#showcase">기능 미리보기</a>
-          <a href="./#scope">검색 범위</a>
-          <a href="./#install">설치</a>
-          <a href="./#howto">사용 방법</a>
-          <a href="./download.html">다운로드</a>
-          <a class="active" href="./faq.html" aria-current="page">자주 묻는 질문</a>
-          <a href="./updates.html">업데이트 소식</a>
-          <a href="./guides.html">활용 가이드</a>
-          <a href="./help.html">도움말</a>
-          <a href="./contact.html">문의</a>
-        </nav>
-      </div>
-    </header>
+    <a class="skip" href="#content">본문으로 바로 가기</a>
+    <header class="dl-header"><div class="dl-header-inner"><a class="brand" href="./" aria-label="Dawith Search 홈"><img src="./ci.png" alt="" aria-hidden="true" /><span>Dawith Search</span></a><nav class="dl-nav" aria-label="사이트 메뉴"><a href="./download.html">다운로드</a><a href="./help.html">도움말</a><a class="active" aria-current="page" href="./faq.html">자주 묻는 질문</a><a href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a></nav></div></header>
 
     <main class="dl-main">
+      <span id="content"></span>
       <section class="dl-hero" id="top">
         <h1>자주 묻는 질문</h1>
         <p class="dl-lead">설치부터 공유폴더, 한글(HWP) 문서까지 자주 받는 질문을 모았습니다. 찾는 내용이 없으면 <a href="./help.html">도움말</a>을 보거나 <a href="./contact.html">문의하기</a>로 물어봐 주세요.</p>
@@ -128,7 +111,7 @@
                 <p>파일을 설치하는 중입니다…</p>
                 <span class="ss-progress"><span></span></span>
               </div>
-              <p><b>3. 설치가 이어집니다.</b><br />끝나면 Dawith Search가 자동으로 열립니다.</p>
+              <p><b>3. 설치를 마칩니다.</b><br />설치 창의 안내를 따라 끝낸 뒤, 시작 메뉴에서 Dawith Search를 엽니다.</p>
             </li>
           </ol>
           <p>받은 파일이 원본과 같은지 확인하려면 <a href="./download.html#sha256">다운로드 페이지의 SHA256 값</a>과 비교해 보세요.</p>
@@ -197,7 +180,7 @@
 
         <article class="doc-qa" id="syntax">
           <h3>여러 조건을 한 번에 걸 수 있나요?</h3>
-          <p>네. Everything과 비슷한 문법을 씁니다. 공백은 AND, <code>|</code>는 OR, <code>!</code>나 <code>-</code>는 제외입니다.</p>
+          <p>Windows·Linux에서는 됩니다(Mac 이름 검색은 여러 단어와 문서·사진 같은 종류만 됩니다). Everything과 비슷한 문법을 씁니다. 공백은 AND, <code>|</code>는 OR, <code>!</code>나 <code>-</code>는 제외입니다.</p>
           <p>예: <code>보고서 ext:hwp,pdf dm:lastweek</code> → 지난주에 수정한 HWP·PDF 중 이름에 ‘보고서’가 들어간 파일. 전체 목록은 <a href="./help.html#syntax">도움말의 검색 문법</a>에 있습니다.</p>
         </article>
 
@@ -315,6 +298,6 @@
       </section>
     </main>
 
-    <footer class="site-footer dl-footer"><span class="footer-brand">Dawith Search</span><span>파일은 이 PC 밖으로 나가지 않습니다.</span><span><a href="./download.html">다운로드</a> · <a href="./faq.html">자주 묻는 질문</a> · <a href="./guides.html">활용 가이드</a> · <a href="./help.html">도움말</a> · <a href="./contact.html">문의</a> · <a href="./updates.html">업데이트 소식</a> · <a href="https://github.com/dawith-ai/dawith-search/releases" target="_blank" rel="noreferrer">릴리스</a> · <a href="./opensource.html#license">라이선스</a></span><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다.</span><span class="credit-line">한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span><span class="footer-tm footer-legal">© 2026 Dawith AI · MIT License · <a href="./privacy.html">개인정보처리방침</a> · <a href="./terms.html">이용약관</a> · <a href="./privacy.html#data">데이터 처리 안내</a> · <a href="./privacy.html#overseas">해외 서버 안내</a> · <a href="./privacy.html#cookies">광고·쿠키 안내</a></span><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
+    <footer class="site-footer"><nav class="foot-links" aria-label="바닥글 메뉴"><a href="./download.html">다운로드</a><a href="./help.html">도움말</a><a href="./faq.html">자주 묻는 질문</a><a href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a><a href="https://github.com/dawith-ai/dawith-search">GitHub 오픈소스</a><a href="./opensource.html#license">라이선스</a><a href="./privacy.html">개인정보처리방침</a><a href="./terms.html">이용약관</a><a href="./privacy.html#data">데이터 처리 안내</a><a href="./privacy.html#overseas">해외 서버 안내</a><a href="./privacy.html#cookies">광고·쿠키 안내</a></nav><p><span class="footer-brand">Dawith Search</span> · 검색한 파일은 이 PC 밖으로 나가지 않습니다. © 2026 Dawith AI · MIT License</p><p><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다. 한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span></p><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
   </body>
 </html>

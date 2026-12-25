@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f4f7f4" />
+    <meta name="theme-color" content="#f7f5f0" />
     <meta name="description" content="명단·신청서·동의서 파일을 이름과 본문으로 찾아 정리하는 순서, 본문 검색을 잠깐 켰다 끄는 이유, 평소에 들이면 좋은 습관." />
     <meta property="og:title" content="개인정보가 담긴 파일을 안전하게 찾고 관리하는 습관" />
     <meta property="og:description" content="명단·신청서·동의서 파일을 이름과 본문으로 찾아 정리하는 순서, 본문 검색을 잠깐 켰다 끄는 이유, 평소에 들이면 좋은 습관." />
@@ -13,49 +13,32 @@
     <title>개인정보가 담긴 파일을 안전하게 찾고 관리하는 습관 · Dawith Search</title>
     <link rel="icon" href="./ci.png" type="image/png" />
     <link rel="stylesheet" href="./styles.css" />
-      <script src="./effects.js" defer></script>
       <script src="./ads.js" defer></script>
     <style>
-.guide-meta{margin:14px 0 0;color:#5b6b62;font-size:14px}
-.guide-crumb{margin:0 0 12px;font-size:14px;color:#5b6b62}.guide-crumb a{color:inherit}
-.guide-body{max-width:760px;padding:28px 0 8px;color:#26352d;font-size:16.5px;line-height:1.85;word-break:keep-all}
-.guide-body h2{margin:38px 0 10px;color:#163d2e;font-size:22px;line-height:1.4;letter-spacing:-.02em}
-.guide-body h3{margin:24px 0 6px;color:#1f3a2c;font-size:18px}
+.guide-meta{margin:14px 0 0;color:var(--muted);font-size:14px}
+.guide-crumb{margin:0 0 12px;font-size:14px;color:var(--muted)}.guide-crumb a{color:inherit}
+.guide-body{max-width:760px;padding:28px 0 8px;color:var(--ink);font-size:16.5px;line-height:1.85;word-break:keep-all}
+.guide-body h2{margin:38px 0 10px;color:var(--ink);font-size:22px;line-height:1.4;letter-spacing:-.02em}
+.guide-body h3{margin:24px 0 6px;color:var(--ink);font-size:18px}
 .guide-body p{margin:10px 0}.guide-body ul,.guide-body ol{margin:10px 0;padding-left:22px}.guide-body li{margin:6px 0}
-.guide-body code{background:#eef3ef;border-radius:6px;padding:1px 6px;font-size:.92em;word-break:break-all}
-.guide-pager{max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:36px 0 0;padding-top:20px;border-top:1px solid #dfe6df}
-.guide-pager a{display:block;border:1px solid #dfe6df;border-radius:12px;padding:12px 14px;background:#fff;text-decoration:none;color:#1f3a2c;line-height:1.5}
-.guide-pager small{display:block;color:#5b6b62;font-size:12.5px}.guide-pager .next{text-align:right}
+.guide-body code{background:var(--soft);border-radius:6px;padding:1px 6px;font-size:.92em;word-break:break-all}
+.guide-pager{max-width:760px;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:36px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+.guide-pager a{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;text-decoration:none;color:var(--ink);line-height:1.5}
+.guide-pager small{display:block;color:var(--muted);font-size:12.5px}.guide-pager .next{text-align:right}
 .guide-pager .to-list{grid-column:1/-1;text-align:center}
 .guide-list{list-style:none;padding:0;margin:24px 0 0;display:grid;gap:12px;max-width:820px}
-.guide-card{border:1px solid #dfe6df;border-radius:12px;padding:16px 18px;background:#fff}
-.guide-card a{font-size:17px;font-weight:700;color:#163d2e;text-decoration:none}.guide-card a:hover{text-decoration:underline}
-.guide-card time{display:block;color:#5b6b62;font-size:13px;margin:0 0 4px}.guide-card p{margin:6px 0 0;line-height:1.7;color:#33413a}
+.guide-card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fff}
+.guide-card a{font-size:17px;font-weight:700;color:var(--ink);text-decoration:none}.guide-card a:hover{text-decoration:underline}
+.guide-card time{display:block;color:var(--muted);font-size:13px;margin:0 0 4px}.guide-card p{margin:6px 0 0;line-height:1.7;color:var(--ink)}
 @media (max-width:640px){.guide-pager{grid-template-columns:1fr}.guide-pager .next{text-align:left}}
 </style>
   </head>
   <body class="dl-page">
-    <header class="dl-header">
-      <div class="dl-header-inner">
-        <a class="brand" href="./" aria-label="Dawith Search 홈"><img src="./ci.png" alt="" aria-hidden="true" /><span>Dawith <small>Search · 파일 작업대</small></span></a>
-        <span class="beta-badge" title="Windows·macOS 오픈베타">오픈베타</span>
-        <nav class="dl-nav" aria-label="사이트 메뉴">
-          <a href="./">홈</a>
-          <a href="./#showcase">기능 미리보기</a>
-          <a href="./#scope">검색 범위</a>
-          <a href="./#install">설치</a>
-          <a href="./#howto">사용 방법</a>
-          <a href="./download.html">다운로드</a>
-          <a href="./faq.html">자주 묻는 질문</a>
-          <a href="./updates.html">업데이트 소식</a>
-          <a class="active" href="./guides.html">활용 가이드</a>
-          <a href="./help.html">도움말</a>
-          <a href="./contact.html">문의</a>
-        </nav>
-      </div>
-    </header>
+    <a class="skip" href="#content">본문으로 바로 가기</a>
+    <header class="dl-header"><div class="dl-header-inner"><a class="brand" href="./" aria-label="Dawith Search 홈"><img src="./ci.png" alt="" aria-hidden="true" /><span>Dawith Search</span></a><nav class="dl-nav" aria-label="사이트 메뉴"><a href="./download.html">다운로드</a><a href="./help.html">도움말</a><a href="./faq.html">자주 묻는 질문</a><a class="active" aria-current="page" href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a></nav></div></header>
 
     <main class="dl-main">
+      <span id="content"></span>
       <article class="dl-hero guide-article" id="top">
         <p class="guide-crumb"><a href="./guides.html">활용 가이드</a> › 6편</p>
         <h1>개인정보가 담긴 파일을 안전하게 찾고 관리하는 습관</h1>
@@ -113,6 +96,6 @@
       </article>
     </main>
 
-    <footer class="site-footer dl-footer"><span class="footer-brand">Dawith Search</span><span>파일은 이 PC 밖으로 나가지 않습니다.</span><span><a href="./download.html">다운로드</a> · <a href="./faq.html">자주 묻는 질문</a> · <a href="./guides.html">활용 가이드</a> · <a href="./help.html">도움말</a> · <a href="./contact.html">문의</a> · <a href="./updates.html">업데이트 소식</a> · <a href="https://github.com/dawith-ai/dawith-search/releases" target="_blank" rel="noreferrer">릴리스</a> · <a href="./opensource.html#license">라이선스</a></span><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다.</span><span class="credit-line">한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span><span class="footer-tm footer-legal">© 2026 Dawith AI · MIT License · <a href="./privacy.html">개인정보처리방침</a> · <a href="./terms.html">이용약관</a> · <a href="./privacy.html#data">데이터 처리 안내</a> · <a href="./privacy.html#overseas">해외 서버 안내</a> · <a href="./privacy.html#cookies">광고·쿠키 안내</a></span><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
+    <footer class="site-footer"><nav class="foot-links" aria-label="바닥글 메뉴"><a href="./download.html">다운로드</a><a href="./help.html">도움말</a><a href="./faq.html">자주 묻는 질문</a><a href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a><a href="https://github.com/dawith-ai/dawith-search">GitHub 오픈소스</a><a href="./opensource.html#license">라이선스</a><a href="./privacy.html">개인정보처리방침</a><a href="./terms.html">이용약관</a><a href="./privacy.html#data">데이터 처리 안내</a><a href="./privacy.html#overseas">해외 서버 안내</a><a href="./privacy.html#cookies">광고·쿠키 안내</a></nav><p><span class="footer-brand">Dawith Search</span> · 검색한 파일은 이 PC 밖으로 나가지 않습니다. © 2026 Dawith AI · MIT License</p><p><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다. 한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span></p><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
   </body>
 </html>

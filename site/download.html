@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f4f7f4" />
+    <meta name="theme-color" content="#f7f5f0" />
     <meta name="description" content="Dawith Search Windows와 macOS 설치 파일을 다운로드하고, Mac에서 처음 여는 방법을 쉬운 순서로 확인하세요." />
     <meta property="og:title" content="Dawith Search 다운로드" />
     <meta property="og:description" content="Windows와 macOS 설치파일 다운로드, 그리고 Mac에서 처음 실행하는 순서를 안내합니다." />
@@ -11,57 +11,39 @@
     <title>Dawith Search 다운로드</title>
     <link rel="icon" href="./ci.png" type="image/png" />
     <link rel="stylesheet" href="./styles.css" />
-    <link rel="stylesheet" href="./download.css" />
     <script src="./latest-release.js" defer></script>
-      <script src="./effects.js" defer></script>
       <script src="./ads.js" defer></script>
   </head>
   <body class="dl-page">
-    <div class="scroll-progress" aria-hidden="true"></div>
-    <header class="dl-header">
-      <div class="dl-header-inner">
-        <a class="brand" href="./" aria-label="Dawith Search 홈"><img src="./ci.png" alt="" aria-hidden="true" /><span>Dawith <small>Search · 파일 작업대</small></span></a>
-        <span class="beta-badge" title="Windows 오픈베타 · macOS Universal">오픈베타</span>
-        <nav class="dl-nav" aria-label="사이트 메뉴">
-          <a href="./">홈</a>
-          <a href="./#showcase">기능 미리보기</a>
-          <a href="./#scope">검색 범위</a>
-          <a href="./#install">설치</a>
-          <a href="./#howto">사용 방법</a>
-          <a class="active" href="./download.html" aria-current="page">다운로드</a>
-          <a href="./faq.html">자주 묻는 질문</a>
-          <a href="./updates.html">업데이트 소식</a>
-          <a href="./guides.html">활용 가이드</a>
-          <a href="./help.html">도움말</a>
-          <a href="./contact.html">문의</a>
-          <a href="https://github.com/dawith-ai/dawith-search" target="_blank" rel="noreferrer">GitHub 오픈소스 ↗</a>
-        </nav>
-      </div>
-    </header>
+    <a class="skip" href="#content">본문으로 바로 가기</a>
+    <header class="dl-header"><div class="dl-header-inner"><a class="brand" href="./" aria-label="Dawith Search 홈"><img src="./ci.png" alt="" aria-hidden="true" /><span>Dawith Search</span></a><nav class="dl-nav" aria-label="사이트 메뉴"><a class="active" aria-current="page" href="./download.html">다운로드</a><a href="./help.html">도움말</a><a href="./faq.html">자주 묻는 질문</a><a href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a></nav></div></header>
 
     <main class="dl-main">
+      <span id="content"></span>
       <section class="dl-hero">
         <h1>Dawith Search <span data-latest="version">1.3.31</span> 다운로드</h1>
         <p class="dl-lead"><span data-latest="date">2026년 12월 8일</span> 배포. Windows·macOS·Linux 설치 파일을 제공합니다. Mac 파일은 Apple 유료 개발자 서명 없이 배포하므로, 처음 한 번만 아래의 열기 안내를 따라 주세요.</p>
         <p class="beta-note"><strong>오픈베타</strong> Mac에서 처음 열 때 한 번 안내가 나타납니다. 다운로드한 공식 파일을 여는 순서는 <a href="#macos-open">그림과 순서로 보기</a>에 적었습니다.</p>
 
+        <div class="phone-note" id="phone-note" hidden><p><b>지금 휴대폰·태블릿으로 보고 계십니다.</b> 설치 파일은 컴퓨터용입니다. 주소를 복사해 두었다가 컴퓨터에서 여세요.</p><button type="button" class="btn" data-copy="https://dawith-search-guide.vercel.app/download">이 페이지 주소 복사</button> <span role="status" class="copy-state"></span></div>
+
         <div class="dl-blocks">
           <article class="dl-block" data-os="windows">
-            <div class="card-topline"><span class="platform-icon windows">⊞</span><span class="version-chip">v<span data-latest="version">1.3.31</span> · x64</span></div>
+            <div class="card-topline"><span class="version-chip">v<span data-latest="version">1.3.31</span> · x64</span></div>
             <h2>Windows</h2>
             <a class="card-button dl-primary" data-latest="win-url" href="https://github.com/dawith-ai/dawith-search/releases/download/v1.3.31/Dawith-Search_1.3.31_x64-setup.exe" rel="noreferrer">Windows 64비트 설치파일 <span>↓</span></a>
             <a class="dl-ss-hint" href="#smartscreen">설치할 때 파란 경고 창이 뜨면 → <b>추가 정보 → 실행</b></a>
             <small><span data-latest="win-name">Dawith-Search_1.3.31_x64-setup.exe</span> · <span data-latest="win-size-kb">5,561 KB</span> · Windows 10/11 x64</small>
           </article>
           <article class="dl-block" data-os="mac" id="macos">
-            <div class="card-topline"><span class="platform-icon apple">⌘</span><span class="version-chip" data-latest="mac-status">v1.3.31 · Universal</span></div>
+            <div class="card-topline"><span class="version-chip" data-latest="mac-status">v1.3.31 · Universal</span></div>
             <h2>macOS</h2>
             <a class="card-button dl-primary" data-latest="mac-url" href="https://github.com/dawith-ai/dawith-search/releases/download/v1.3.31/Dawith.Search_1.3.31_universal.dmg" rel="noreferrer">Mac 설치 파일 받기 <span>↓</span></a>
             <p class="dl-pending" data-latest="mac-pending" aria-live="polite" hidden></p>
             <small><span data-latest="mac-name">Dawith.Search_1.3.31_universal.dmg</span> · Apple Silicon·Intel 모두 지원</small>
           </article>
           <article class="dl-block" data-os="linux">
-            <div class="card-topline"><span class="platform-icon linux">🐧</span><span class="version-chip">v<span data-latest="linux-version">1.3.31</span> · x64</span></div>
+            <div class="card-topline"><span class="version-chip">v<span data-latest="linux-version">1.3.31</span> · x64</span></div>
             <h2>Linux</h2>
             <a class="card-button dl-primary" data-latest="linux-deb-url" href="https://github.com/dawith-ai/dawith-search/releases/download/v1.3.31/Dawith.Search_1.3.31_amd64.deb" rel="noreferrer">.deb 설치파일 (Ubuntu·Debian) <span>↓</span></a>
             <small><a data-latest="linux-rpm-url" href="https://github.com/dawith-ai/dawith-search/releases/download/v1.3.31/Dawith.Search-1.3.31-1.x86_64.rpm" rel="noreferrer">.rpm (Fedora·RHEL)</a> · <a data-latest="linux-appimage-url" href="https://github.com/dawith-ai/dawith-search/releases/download/v1.3.31/Dawith.Search_1.3.31_amd64.AppImage" rel="noreferrer">AppImage (그 밖의 배포판)</a> · 베타</small>
@@ -106,10 +88,35 @@
                 <p>파일을 설치하는 중입니다…</p>
                 <span class="ss-progress"><span></span></span>
               </div>
-              <p><b>3. 설치가 이어집니다.</b><br />끝나면 Dawith Search가 자동으로 열립니다.</p>
+              <p><b>3. 설치를 마칩니다.</b><br />설치 창의 안내를 따라 끝낸 뒤, 시작 메뉴에서 Dawith Search를 엽니다.</p>
             </li>
           </ol>
         <p class="ss-note">이 사이트나 <a href="https://github.com/dawith-ai/dawith-search/releases" target="_blank" rel="noreferrer">GitHub 릴리스</a>에서 받은 파일만 이렇게 실행하세요. 받은 파일이 원본인지는 아래 <a href="#sha256">SHA256</a> 값으로 확인할 수 있습니다.</p>
+      </section>
+
+      <section class="dl-section" id="first-search">
+        <h2>설치한 뒤 첫 검색</h2>
+        <ol class="steps">
+          <li><h3>화면 고르기</h3><p>처음 열면 화면 구성을 묻습니다. 익숙하지 않다면 <b>간편 모드</b>를 고르세요. 나중에 바꿀 수 있습니다.</p></li>
+          <li><h3>1분쯤 기다리기</h3><p>Windows는 파일 목록을 먼저 만듭니다. 위쪽 진행 막대가 차는 동안에도 검색할 수 있습니다.</p></li>
+          <li><h3>아는 글자 입력</h3><p>‘보고서’처럼 기억나는 일부만 넣고, 나온 파일 이름을 누르면 열립니다.</p></li>
+        </ol>
+        <p class="helper"><button type="button" class="btn btn-line" id="print-guide">설치 순서 인쇄하기</button></p>
+      </section>
+
+      <section class="dl-section" id="it-request">
+        <h2>전산 담당자에게 보낼 안내문</h2>
+        <p>기관 컴퓨터에 설치 권한이 없거나 보안 프로그램이 막을 때, 아래 글을 복사해 보내세요.</p>
+        <div class="it-text" id="it-text">Dawith Search 설치를 요청드립니다.
+
+- 용도: 업무 PC와 공유폴더의 파일을 이름으로 찾는 무료 검색 프로그램(MIT 라이선스 오픈소스)
+- 받는 곳: https://dawith-search-guide.vercel.app/download
+- 소스 코드: https://github.com/dawith-ai/dawith-search
+- 코드 서명: 없음 (Windows SmartScreen, macOS Gatekeeper 경고가 뜹니다)
+- 데이터: 검색어·파일 목록·문서 내용을 외부로 보내지 않습니다. 새 버전 확인 때 GitHub에 접속합니다.
+- 본문 검색(선택, 기본 꺼짐)을 켜면 문서 내용이 PC 사용자 폴더(.dawith-search)에 암호화 없이 저장됩니다.
+- 파일 확인: 받는 곳 아래쪽의 SHA256 값과 비교할 수 있습니다.</div>
+        <p class="helper"><button type="button" class="btn" data-copy-from="it-text">안내문 복사</button> <span role="status" class="copy-state"></span></p>
       </section>
 
       <section class="dl-section" id="whats-new">
@@ -233,10 +240,10 @@
             <div class="mac-shot mac-settings" aria-hidden="true">
               <div class="mac-settings-title">개인정보 보호 및 보안</div>
               <div class="mac-security-row"><b>보안</b><span>확인된 개발자의 앱 허용</span></div>
-              <div class="mac-security-row mac-open-row"><span>“Dawith Search”가 차단되었습니다.</span><span class="mac-button">확인 없이 열기</span></div>
+              <div class="mac-security-row mac-open-row"><span>“Dawith Search”가 차단되었습니다.</span><span class="mac-button">그래도 열기</span></div>
               <div class="mac-settings-path">시스템 설정 → 개인정보 보호 및 보안</div>
             </div>
-            <p><b>3. ‘확인 없이 열기’ 누르기</b><br /> 메뉴에서 <strong>시스템 설정 → 개인정보 보호 및 보안</strong>을 열고 아래쪽에서 Dawith Search 옆의 <strong>확인 없이 열기(Open Anyway)</strong>를 누릅니다.</p>
+            <p><b>3. ‘그래도 열기’ 누르기</b><br />화면 왼쪽 위 Apple 메뉴에서 <strong>시스템 설정 → 개인정보 보호 및 보안</strong>을 열고 아래쪽에서 Dawith Search 옆의 <strong>그래도 열기</strong>(영문: Open Anyway)를 누릅니다.</p>
           </li>
           <li class="mac-visual-step">
             <div class="mac-shot mac-confirm" aria-hidden="true">
@@ -247,7 +254,7 @@
             <p><b>4. 한 번 더 ‘열기’ 누르기</b><br />확인 창이 나타나면 <strong>열기</strong>를 누릅니다. Mac 로그인 암호를 물으면 입력하세요. 이후에는 응용 프로그램에서 평소처럼 실행할 수 있습니다.</p>
           </li>
         </ol>
-        <p class="mac-safety-note">이 안내는 <a href="https://dawith-search-guide.vercel.app/" target="_blank" rel="noreferrer">공식 안내 페이지</a>에서 받은 앱에만 적용하세요. “컴퓨터를 손상시킵니다” 또는 “앱이 손상되었습니다”라는 경고가 나오면 열지 말고 <a href="./contact.html">문의해 주세요</a>. <a href="https://support.apple.com/en-us/102445" target="_blank" rel="noreferrer">Apple의 앱 안전 안내</a>도 확인할 수 있습니다.</p>
+        <p class="mac-safety-note">이 안내는 <a href="https://dawith-search-guide.vercel.app/" target="_blank" rel="noreferrer">공식 안내 페이지</a>에서 받은 앱에만 적용하세요. “컴퓨터를 손상시킵니다” 또는 “앱이 손상되었습니다”라는 경고가 나오면 열지 말고 <a href="./contact.html">문의해 주세요</a>. <a href="https://support.apple.com/ko-kr/102445" target="_blank" rel="noreferrer">Apple의 앱 안전 안내</a>도 확인할 수 있습니다.</p>
       </section>
 
       <section class="dl-section" id="sha256">
@@ -262,7 +269,7 @@
       </section>
     </main>
 
-    <footer class="site-footer dl-footer"><span class="footer-brand">Dawith Search</span><span>파일은 이 PC 밖으로 나가지 않습니다.</span><span><a href="./download.html">다운로드</a> · <a href="./faq.html">자주 묻는 질문</a> · <a href="./guides.html">활용 가이드</a> · <a href="./help.html">도움말</a> · <a href="./contact.html">문의</a> · <a href="./updates.html">업데이트 소식</a> · <a href="https://github.com/dawith-ai/dawith-search/releases" target="_blank" rel="noreferrer">릴리스</a> · <a href="./opensource.html#license">라이선스</a></span><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다.</span><span class="credit-line">한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span><span class="footer-tm footer-legal">© 2026 Dawith AI · MIT License · <a href="./privacy.html">개인정보처리방침</a> · <a href="./terms.html">이용약관</a> · <a href="./privacy.html#data">데이터 처리 안내</a> · <a href="./privacy.html#overseas">해외 서버 안내</a> · <a href="./privacy.html#cookies">광고·쿠키 안내</a></span><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
+    <footer class="site-footer"><nav class="foot-links" aria-label="바닥글 메뉴"><a href="./download.html">다운로드</a><a href="./help.html">도움말</a><a href="./faq.html">자주 묻는 질문</a><a href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a><a href="https://github.com/dawith-ai/dawith-search">GitHub 오픈소스</a><a href="./opensource.html#license">라이선스</a><a href="./privacy.html">개인정보처리방침</a><a href="./terms.html">이용약관</a><a href="./privacy.html#data">데이터 처리 안내</a><a href="./privacy.html#overseas">해외 서버 안내</a><a href="./privacy.html#cookies">광고·쿠키 안내</a></nav><p><span class="footer-brand">Dawith Search</span> · 검색한 파일은 이 PC 밖으로 나가지 않습니다. © 2026 Dawith AI · MIT License</p><p><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다. 한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span></p><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
 
     <script>
       document.querySelectorAll('[data-latest="win-url"]').forEach(function (link) {
@@ -277,6 +284,7 @@
         });
       });
     </script>
+    <script src="./copy.js"></script>
     <script>
       (function () {
         var ua = navigator.userAgent || '';

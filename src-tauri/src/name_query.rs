@@ -31,10 +31,42 @@ impl Clause {
     fn matches(&self, target: &str) -> bool {
         let found = match &self.pattern {
             Some(pattern) => pattern_in(target, pattern),
+            None if self.text.contains(['*', '?']) => wildcard_match(&self.text, target),
             None => target.contains(&self.text),
         };
         found != self.negated
     }
+}
+
+/// `*` is any run of characters, `?` exactly one. As in Everything, a word with
+/// a wildcard describes the whole name: `*.xlsx`, `test?.txt`.
+fn wildcard_match(pattern: &str, text: &str) -> bool {
+    let pattern: Vec<char> = pattern.chars().collect();
+    let text: Vec<char> = text.chars().collect();
+    let (mut p, mut t) = (0, 0);
+    // Where to resume when the characters after the last `*` do not fit.
+    let mut retry: Option<(usize, usize)> = None;
+    while t < text.len() {
+        match pattern.get(p) {
+            Some('*') => {
+                retry = Some((p + 1, t));
+                p += 1;
+            }
+            Some(&c) if c == '?' || c == text[t] => {
+                p += 1;
+                t += 1;
+            }
+            _ => match retry {
+                Some((after_star, start)) => {
+                    retry = Some((after_star, start + 1));
+                    p = after_star;
+                    t = start + 1;
+                }
+                None => return false,
+            },
+        }
+    }
+    pattern[p..].iter().all(|c| *c == '*')
 }
 
 /// Alternatives joined by `|`; one word is a group of one.
@@ -101,6 +133,7 @@ impl NameQuery {
             }
             if let Some(value) = lower.strip_prefix("size:") {
                 if value == "huge" { parsed.sizes.push(('G', HUGE_BYTES)); }
+                if value == "empty" { parsed.sizes.push(('=', 0)); parsed.want_dir = Some(false); }
                 parsed.sizes.extend(parse_size_bytes(value));
                 continue;
             }
@@ -414,6 +447,31 @@ mod tests {
     }
 
     #[test]
+    fn wildcards_describe_the_whole_name() {
+        let names = ["예산.xlsx", "예산.xlsx.bak", "test1.txt", "test12.txt", "보고서 최종.PDF"];
+        let cases: [(&str, &[usize]); 10] = [
+            ("*.xlsx", &[0]),
+            ("*.XLSX", &[0]),
+            ("test?.txt", &[2]),
+            ("test*.txt", &[2, 3]),
+            ("*예산*", &[0, 1]),
+            ("보고서*.pdf", &[4]),
+            ("*.xlsx|*.pdf", &[0, 4]),
+            ("예산 !*.bak", &[0]),
+            ("*", &[0, 1, 2, 3, 4]),
+            ("예산*최종", &[]),
+        ];
+        for (query, expected) in cases {
+            let parsed = NameQuery::parse(query, false);
+            let found: Vec<usize> = (0..names.len()).filter(|i| parsed.matches(&file(names[*i], 1, 1))).collect();
+            assert_eq!(found, expected, "{query}");
+        }
+        // Repeated stars must not blow up on a long name.
+        assert!(!wildcard_match(&"*a".repeat(40), &"a".repeat(39)));
+        assert!(!wildcard_match(&format!("{}b", "a*".repeat(60)), &"a".repeat(4000)));
+    }
+
+    #[test]
     fn extension_size_and_date_filter_records() {
         let old = file("a.hwp", 20 * 1024 * 1024, 3);
         let new = file("b.PDF", 100, 0);
@@ -424,6 +482,8 @@ mod tests {
         assert_eq!(hits("size:<=100"), (false, true));
         assert_eq!(hits("size:100"), (false, true));
         assert_eq!(hits("size:huge"), (true, false));
+        assert_eq!(hits("size:empty"), (false, false));
+        assert!(NameQuery::parse("size:empty", false).matches(&file("빈.txt", 0, 1)));
         assert_eq!(hits("dm:today"), (false, true));
         assert_eq!(hits("dm:lastweek"), (true, true));
         let folder = json!({ "name": "c.hwp", "fullPath": "/c.hwp", "ext": "", "size": 0, "mtime": now_millis(), "isDir": true });

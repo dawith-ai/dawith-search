@@ -165,7 +165,7 @@ npm run benchmark:search -- 보고서
 
 ## 지원 기능
 
-- Everything 계열 문법: AND, OR(`|`), NOT(`!`/`-`), 와일드카드, `regex:`, `ext:`, `size:`, `dm:`, `dc:`, `content:`, `tag:`, `starred:`
+- Everything 계열 문법: AND, OR(`|`), NOT(`!`/`-`), 와일드카드(`*` `?`), `ext:`, `size:`, `dm:`, `content:`, `tag:`, `starred:`
 - 본문 검색(선택, 기본 꺼짐): 제목 표시줄 `본문 끔 | 켬`으로 켜고, 동의 안내를 확인한 뒤 고른 폴더의 HWP·HWPX·DOCX·XLSX·PPTX·PDF·텍스트 내용을 읽어 `본문` 탭에서 찾습니다. 암호·배포용·DRM 문서는 읽지 않고, 끄면 저장한 내용(`~/.dawith-search/content-v1.bin`)을 바로 지웁니다. 자세한 내용은 아래 [본문 검색](#본문-검색-선택-기능)
 - 한국어 자연어 검색 보조: “지난주 100GB 이상 동영상”, “어제 작성한 엑셀 파일” 등
 - 이미지·텍스트·오디오·비디오 Quick Look

@@ -1,8 +1,8 @@
 /*
  * 첫 화면의 '검색 연습'. 아래 예시 파일 이름만 거르며, 방문자의 컴퓨터는 읽지 않고
  * 입력한 글자를 저장하거나 보내지 않습니다.
- * 초성·조합 중 글자 규칙은 앱의 src-tauri/src/fastindex.rs(compile_term)를 따릅니다.
- * 앱처럼 제외(!)나 또는(|)을 쓰면 초성 검색은 적용하지 않습니다.
+ * 초성·조합 중 글자·제외(!)·또는(|) 규칙은 앱의 src-tauri/src/fastindex.rs(compile_term)와
+ * name_query.rs(Clause)를 따릅니다. 초성은 다른 조건과 섞어 쓸 수 있습니다(1.3.32부터).
  */
 (function (root) {
   'use strict';
@@ -42,8 +42,7 @@
   }
 
   // 이름 안에서 검색어가 처음 나오는 위치. 없으면 -1.
-  function find(name, term, chosung, composing) {
-    if (!chosung) return name.indexOf(term);
+  function find(name, term, composing) {
     for (var s = 0; s + term.length <= name.length; s++) {
       var k = 0;
       while (k < term.length && charMatches(term[k], name[s + k], composing && k === term.length - 1)) k++;
@@ -54,7 +53,6 @@
 
   function search(query, composing, files) {
     var tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    var chosung = !tokens.some(function (t) { return t.indexOf('|') >= 0 || /^[!-]/.test(t); });
     var out = [];
     (files || FILES).forEach(function (file) {
       var name = file.name.toLowerCase();
@@ -62,17 +60,18 @@
       var rank = 3;
       var ok = tokens.every(function (token, ti) {
         if (token.indexOf('ext:') === 0) {
-          var exts = token.slice(4).split(/[,;]/).filter(Boolean);
+          var exts = token.slice(4).split(/[,;]/).filter(Boolean).map(function (e) { return e.replace(/^\.+/, ''); });
           return !exts.length || exts.indexOf(name.slice(name.lastIndexOf('.') + 1)) >= 0;
         }
-        if (/^[!-]/.test(token)) return token.length === 1 || name.indexOf(token.slice(1)) < 0;
-        return token.split('|').filter(Boolean).some(function (term) {
-          var at = find(name, term, chosung, composing && ti === tokens.length - 1);
+        var terms = token.split('|').filter(function (t) { return t && !/^[!-]$/.test(t); });
+        return !terms.length || terms.some(function (term) {
+          if (/^[!-]/.test(term)) return find(name, term.slice(1), false) < 0;
+          var at = find(name, term, composing && ti === tokens.length - 1);
           if (at < 0) return false;
           hits.push([at, at + term.length]);
           rank = Math.min(rank, at === 0 ? 1 : name[at - 1] === ' ' ? 2 : 3);
           return true;
-        }) || token === '|';
+        });
       });
       if (ok) out.push({ file: file, hits: hits, rank: rank });
     });

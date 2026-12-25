@@ -22,7 +22,7 @@
       <span id="content"></span>
       <section class="dl-hero">
         <h1>Dawith Search <span data-latest="version">1.3.32</span> 다운로드</h1>
-        <p class="dl-lead"><span data-latest="date">2026년 12월 8일</span> 배포. Windows·macOS·Linux 설치 파일을 제공합니다. Mac 파일은 Apple 유료 개발자 서명 없이 배포하므로, 처음 한 번만 아래의 열기 안내를 따라 주세요.</p>
+        <p class="dl-lead"><span data-latest="date">2026년 12월 25일</span> 배포. Windows·macOS·Linux 설치 파일을 제공합니다. Mac 파일은 Apple 유료 개발자 서명 없이 배포하므로, 처음 한 번만 아래의 열기 안내를 따라 주세요.</p>
         <p class="beta-note"><strong>오픈베타</strong> Mac에서 처음 열 때 한 번 안내가 나타납니다. 다운로드한 공식 파일을 여는 순서는 <a href="#macos-open">그림과 순서로 보기</a>에 적었습니다.</p>
 
         <div class="phone-note" id="phone-note" hidden><p><b>지금 휴대폰·태블릿으로 보고 계십니다.</b> 설치 파일은 컴퓨터용입니다. 주소를 복사해 두었다가 컴퓨터에서 여세요.</p><button type="button" class="btn" data-copy="https://dawith-search-guide.vercel.app/download">이 페이지 주소 복사</button> <span role="status" class="copy-state"></span></div>
@@ -184,7 +184,7 @@
                 <td data-label="버전"><span data-latest="mac-version">1.3.32</span></td>
                 <td data-label="종류">Universal DMG</td>
                 <td data-label="운영체제">macOS (Apple Silicon·Intel)</td>
-                <td data-label="크기" class="num"><span data-latest="mac-size-kb">13.3 MB</span></td>
+                <td data-label="크기" class="num"><span data-latest="mac-size-mb">12.7 MB</span></td>
               </tr>
               <tr data-os="linux">
                 <td data-label="파일 이름"><a data-latest="linux-deb-url" href="https://github.com/dawith-ai/dawith-search/releases/download/v1.3.32/Dawith.Search_1.3.32_amd64.deb" rel="noreferrer"><span data-latest="linux-deb-name">Dawith.Search_1.3.32_amd64.deb</span></a></td>
@@ -260,12 +260,21 @@
 
       <section class="dl-section" id="sha256">
         <h2>SHA256</h2>
-        <p class="dl-table-note">받은 파일이 손상되거나 바뀌지 않았는지 확인할 때 쓰세요. Windows에서는 PowerShell에서 <code>Get-FileHash 파일이름</code>, macOS에서는 터미널에서 <code>shasum -a 256 파일이름</code>으로 값을 볼 수 있습니다.</p>
+        <p class="dl-table-note">받은 파일이 손상되거나 바뀌지 않았는지 확인할 때 쓰세요. Windows에서는 PowerShell에서 <code>Get-FileHash 파일이름</code>, macOS에서는 터미널에서 <code>shasum -a 256 파일이름</code>, Linux에서는 <code>sha256sum 파일이름</code>으로 값을 볼 수 있습니다.</p>
         <pre class="dl-hashes"><span data-latest="win-name">Dawith-Search_1.3.32_x64-setup.exe</span>
 <span data-latest="win-sha256">f35f1e03a790cf286557d801868ef15de97f0cd26398390b199df211377853a4</span>
 
 <span data-latest="mac-name">Dawith.Search_1.3.32_universal.dmg</span>
-<span data-latest="mac-sha256">3ab69b67e490218ce1e3595fd6f91ab9d14d1f5d9dce701872b7a50f6db23e03</span></pre>
+<span data-latest="mac-sha256">3ab69b67e490218ce1e3595fd6f91ab9d14d1f5d9dce701872b7a50f6db23e03</span>
+
+<span data-latest="linux-deb-name">Dawith.Search_1.3.32_amd64.deb</span>
+<span data-latest="linux-deb-sha256">e5501d741df3c264fdb25520bb010833c51ae2f80d1390f409a4b36e0489a915</span>
+
+<span data-latest="linux-rpm-name">Dawith.Search-1.3.32-1.x86_64.rpm</span>
+<span data-latest="linux-rpm-sha256">6889edee7a639363b60caa72996924a0b70ef9a39ce2132db154d04b29bb0cd2</span>
+
+<span data-latest="linux-appimage-name">Dawith.Search_1.3.32_amd64.AppImage</span>
+<span data-latest="linux-appimage-sha256">ed0aa65495e2d31c230ec76040d97ef7ea97984eae0d105b9b3e6c5a905f22cc</span></pre>
         <p class="dl-table-note"><a href="./opensource.html#notice">오픈소스 고지</a> · <a href="./opensource.html#license">라이선스</a></p>
       </section>
     </main>

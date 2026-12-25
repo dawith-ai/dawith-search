@@ -14,6 +14,11 @@ assert.deepStrictEqual(names('REPORT'), ['report.pdf']);
 assert.deepStrictEqual(names('ext:hwp,xlsx'), ['주민 명단.xlsx', '직인 날인 대장.hwp']);
 assert.deepStrictEqual(names('직 !교육'), ['직인 날인 대장.hwp']);
 assert.deepStrictEqual(names('주민|report'), ['report.pdf', '주민 명단.xlsx']);
-assert.deepStrictEqual(names('ㅈㅇ !교육'), []); // 앱도 ! 를 쓰면 초성을 적용하지 않음
+// 1.3.32 부터 앱은 초성을 제외·또는과 섞어 쓸 수 있다 (name_query.rs)
+assert.deepStrictEqual(names('ㅈㅇ !교육'), ['직인 날인 대장.hwp']);
+assert.deepStrictEqual(names('ㅈㅇ !ㄱㅇ'), ['직인 날인 대장.hwp']);
+assert.deepStrictEqual(names('ㅈㅁ|report'), ['report.pdf', '주민 명단.xlsx']);
+assert.deepStrictEqual(names('ㅈㅇ ext:.pdf'), ['직원 교육.pdf']);
+assert.strictEqual(names('!').length, 5);
 assert.strictEqual(names('').length, 5);
 console.log('site practice search ok');

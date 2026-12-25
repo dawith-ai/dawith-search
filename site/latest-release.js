@@ -7,7 +7,7 @@
  *       win-url (href), win-name, win-size-kb, win-sha256,
  *       mac-url (href), mac-name, mac-version, mac-size-kb, mac-size-mb, mac-sha256,
  *       mac-pending (hidden when the latest release ships a DMG), mac-status,
- *       linux-deb-url, linux-rpm-url, linux-appimage-url (href), Linux names/sizes/version.
+ *       linux-deb-url, linux-rpm-url, linux-appimage-url (href), Linux names/sizes/sha256/version.
  */
 (function () {
   'use strict';
@@ -114,6 +114,9 @@
       'linux-deb-name': release.deb && release.deb.name,
       'linux-rpm-name': release.rpm && release.rpm.name,
       'linux-appimage-name': release.appimage && release.appimage.name,
+      'linux-deb-sha256': release.deb && release.deb.sha256,
+      'linux-rpm-sha256': release.rpm && release.rpm.sha256,
+      'linux-appimage-sha256': release.appimage && release.appimage.sha256,
       'linux-deb-size': release.deb && release.deb.size ? mb(release.deb.size) : '',
       'linux-rpm-size': release.rpm && release.rpm.size ? mb(release.rpm.size) : '',
       'linux-appimage-size': release.appimage && release.appimage.size ? mb(release.appimage.size) : ''
@@ -156,7 +159,7 @@
     if (quick && detectedOs === 'windows' && win) quick.setAttribute('href', win.url);
     if (quick && detectedOs === 'mac') {
       quick.setAttribute('href', mac ? mac.url : './download.html#macos-open');
-      quick.innerHTML = mac ? 'macOS 설치파일 받기 <span>↓</span>' : 'macOS 설치 안내 보기 <span>→</span>';
+      quick.textContent = mac ? 'macOS용 설치 파일 받기' : 'macOS 설치 안내 보기';
     }
     document.documentElement.setAttribute('data-latest-loaded', release.tag);
   }

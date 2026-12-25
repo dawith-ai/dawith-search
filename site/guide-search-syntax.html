@@ -42,7 +42,7 @@
       <article class="dl-hero guide-article" id="top">
         <p class="guide-crumb"><a href="./guides.html">활용 가이드</a> › 2편</p>
         <h1>업무 파일을 1초 만에 찾는 검색어 쓰는 법</h1>
-        <p class="guide-meta">작성 <time datetime="2026-11-30">2026년 11월 30일</time> · 수정 <time datetime="2026-11-30">2026년 11월 30일</time> · 읽는 시간 약 5분 · Dawith Search 안내팀</p>
+        <p class="guide-meta">작성 <time datetime="2026-11-30">2026년 11월 30일</time> · 수정 <time datetime="2026-12-25">2026년 12월 25일</time> · 읽는 시간 약 5분 · Dawith Search 안내팀</p>
         <div class="guide-body">
 <p>월요일 아침 팀장님이 "지난주 운영위원회 회의록 좀 보내 줘요"라고 하면, 대부분은 탐색기를 열고 폴더를 하나씩 내려가며 찾습니다. '2026 → 운영지원 → 회의 → 운영위원회'까지 왔는데 막상 파일이 다른 담당자 폴더에 저장돼 있으면 처음부터 다시 찾아야 합니다. Dawith Search는 폴더 위치를 몰라도 이름의 일부만 알면 찾을 수 있게 만든 도구입니다. 다만 검색어를 조금만 다르게 쓰면 결과가 수백 개에서 서너 개로 줄어듭니다. 이 글은 복지관 실무에서 자주 쓰는 검색 방법을 순서대로 정리했습니다.</p>
 
@@ -72,10 +72,8 @@
 <h2>4. 날짜로 좁히기: dm:</h2>
 <p>"분명히 어제 고친 파일인데" 싶을 때는 수정 날짜 조건을 겁니다.</p>
 <ul>
-  <li><code>dm:today</code> — 오늘 고친 파일</li>
-  <li><code>dm:yesterday</code> — 어제 고친 파일</li>
+  <li><code>dm:today</code> — 최근 24시간 안에 고친 파일</li>
   <li><code>dm:lastweek</code> — 최근 일주일 안에 고친 파일</li>
-  <li><code>dc:today</code> — 오늘 새로 만든 파일</li>
 </ul>
 <p>앞의 조건과 섞어 쓸 수 있습니다. <code>회의록 ext:hwp,pdf dm:lastweek</code>라고 입력하면 지난 일주일 사이에 고친 회의록 중 한글·PDF 파일만 나옵니다. 처음에 이야기한 팀장님 요청은 대개 이 한 줄로 끝납니다.</p>
 
@@ -88,10 +86,10 @@
 
 <h2>실무 예시 모음</h2>
 <ul>
-  <li><code>후원금 ext:xlsx dm:lastweek</code> — 이번 주에 정리한 후원금 엑셀</li>
+  <li><code>후원금 ext:xlsx dm:lastweek</code> — 최근 일주일 안에 고친 후원금 엑셀</li>
   <li><code>프로그램 결과보고 ext:hwp !양식</code> — 양식을 뺀 실제 결과보고서</li>
   <li><code>pic: 어르신 나들이</code> — 나들이 행사 사진</li>
-  <li><code>*.hwp 2026 상반기</code> — 와일드카드로 확장자를 지정한 예 (<code>*</code>는 여러 글자, <code>?</code>는 한 글자)</li>
+  <li><code>2026 상반기 ext:hwp</code> — 이름에 두 단어가 들어간 한글 파일</li>
   <li><code>video: size:&gt;1gb</code> — 용량을 많이 차지하는 큰 동영상</li>
 </ul>
 

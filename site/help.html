@@ -85,12 +85,9 @@
               <tr><td>공백 (AND)</td><td><code>보고서 2026</code></td><td>‘보고서’와 ‘2026’이 모두 들어간 항목</td></tr>
               <tr><td><code>|</code> (OR)</td><td><code>jpg|png</code></td><td>둘 중 하나라도 들어간 항목</td></tr>
               <tr><td><code>!</code> 또는 <code>-</code> (NOT)</td><td><code>계획서 !초안</code></td><td>‘계획서’는 포함, ‘초안’은 제외</td></tr>
-              <tr><td><code>*</code> <code>?</code> (와일드카드)</td><td><code>*.xlsx</code>, <code>회의록?.hwp</code></td><td><code>*</code>는 여러 글자, <code>?</code>는 한 글자</td></tr>
-              <tr><td><code>regex:</code></td><td><code>regex:^2026_</code></td><td>정규식으로 이름 맞추기</td></tr>
               <tr><td><code>ext:</code></td><td><code>ext:hwp,pdf</code></td><td>확장자로 제한 (쉼표나 세미콜론으로 여러 개)</td></tr>
               <tr><td><code>size:</code></td><td><code>size:&gt;100mb</code></td><td>크기 조건 (<code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code>)</td></tr>
-              <tr><td><code>dm:</code></td><td><code>dm:today</code>, <code>dm:yesterday</code>, <code>dm:lastweek</code></td><td>수정한 날짜</td></tr>
-              <tr><td><code>dc:</code></td><td><code>dc:today</code></td><td>만든 날짜</td></tr>
+              <tr><td><code>dm:</code></td><td><code>dm:today</code>, <code>dm:lastweek</code></td><td>수정한 때. <code>today</code>는 최근 24시간, <code>lastweek</code>는 최근 7일</td></tr>
               <tr><td><code>content:</code></td><td><code>content:계약서</code></td><td>문서 본문 속 단어 (HWP 포함)</td></tr>
               <tr><td><code>tag:</code></td><td><code>tag:중요</code></td><td>Dawith Search에서 붙인 태그</td></tr>
               <tr><td><code>starred:</code></td><td><code>starred:</code></td><td>즐겨찾기한 파일</td></tr>
@@ -98,9 +95,10 @@
             </tbody>
           </table>
         </div>
+        <p>와일드카드(<code>*</code> <code>?</code>), 정규식(<code>regex:</code>), 만든 날짜(<code>dc:</code>) 조건은 Windows·Linux에서 아직 동작하지 않습니다. 확장자는 <code>ext:</code>로 찾으세요.</p>
         <h3>조합 예시</h3>
         <ul>
-          <li><code>예산 ext:xlsx dm:lastweek</code> — 지난주에 고친 엑셀 중 이름에 ‘예산’이 있는 파일</li>
+          <li><code>예산 ext:xlsx dm:lastweek</code> — 최근 7일 안에 고친 엑셀 중 이름에 ‘예산’이 있는 파일</li>
           <li><code>doc: content:개인정보 !양식</code> — 본문에 ‘개인정보’가 있는 문서 중 이름에 ‘양식’이 없는 것</li>
           <li><code>video: size:&gt;1gb</code> — 1GB보다 큰 동영상</li>
         </ul>

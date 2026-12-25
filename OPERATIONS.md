@@ -81,7 +81,7 @@ npm run build:mac
 npm run build:win
 ```
 
-현재 릴리스: [v1.3.33](https://github.com/dawith-ai/dawith-search/releases/tag/v1.3.33)
+현재 릴리스: [v1.3.34](https://github.com/dawith-ai/dawith-search/releases/tag/v1.3.34)
 
 ### macOS 배포 방식
 

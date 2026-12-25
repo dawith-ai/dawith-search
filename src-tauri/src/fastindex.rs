@@ -5,6 +5,7 @@
 // once and shared by index, and lowercased names are precomputed so a search
 // is nothing but substring checks over a flat array.
 use rayon::prelude::*;
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -14,6 +15,7 @@ use std::path::Path;
 #[derive(Clone)]
 pub struct Entry {
     pub name: Box<str>,
+    /// Lowercased name with Hangul in whole syllables, only for matching.
     pub lower: Box<str>,
     pub dir: u32,
     pub size: u64,
@@ -74,6 +76,38 @@ pub fn entry_extension(entry: &Entry) -> &str {
     if entry.is_dir { "" } else { extension_of(&entry.lower) }
 }
 
+/// Joins decomposed Hangul (macOS file names) into whole syllables. Other
+/// decomposed letters, such as accented Latin ones, are left as they are.
+pub fn compose_hangul(text: &str) -> Cow<'_, str> {
+    if !text.chars().any(|c| ('\u{1100}'..='\u{11FF}').contains(&c)) {
+        return Cow::Borrowed(text);
+    }
+    let mut composed = String::with_capacity(text.len());
+    for c in text.chars() {
+        let code = c as u32;
+        let previous = composed.chars().next_back().map_or(0, |last| last as u32);
+        let joined = match code {
+            0x1161..=0x1175 if (0x1100..=0x1112).contains(&previous) => Some(0xAC00 + ((previous - 0x1100) * 21 + (code - 0x1161)) * 28),
+            0x11A8..=0x11C2 if (0xAC00..=0xD7A3).contains(&previous) && (previous - 0xAC00) % 28 == 0 => Some(previous + code - 0x11A7),
+            _ => None,
+        };
+        match joined.and_then(char::from_u32) {
+            Some(syllable) => {
+                composed.pop();
+                composed.push(syllable);
+            }
+            None => composed.push(c),
+        }
+    }
+    Cow::Owned(composed)
+}
+
+/// Files copied from a Mac keep decomposed names (ㅂ+ㅗ+ㄱ...) on Windows and
+/// Linux too, while the keyboard types whole syllables.
+fn search_key(name: &str) -> String {
+    compose_hangul(name).to_lowercase()
+}
+
 #[derive(Default)]
 pub struct FastIndex {
     pub dirs: Vec<Box<str>>,
@@ -91,7 +125,7 @@ impl FastIndex {
     }
 
     pub fn push(&mut self, dir: u32, name: &str, size: u64, mtime: u64, is_dir: bool) {
-        self.entries.push(Entry { name: name.into(), lower: name.to_lowercase().into(), dir, size, mtime, is_dir, alive: true });
+        self.entries.push(Entry { name: name.into(), lower: search_key(name).into(), dir, size, mtime, is_dir, alive: true });
     }
 
     fn folder_id(&mut self, path: &str) -> u32 {
@@ -107,15 +141,18 @@ impl FastIndex {
         id
     }
 
-    fn find(&self, dir: u32, lower: &str) -> Option<usize> {
-        self.entries.par_iter().position_any(|entry| entry.alive && entry.dir == dir && entry.lower.as_ref() == lower)
+    fn find(&self, dir: u32, name: &str) -> Option<usize> {
+        let key = search_key(name);
+        // Both spellings of a name can sit in one folder as two files.
+        self.entries
+            .par_iter()
+            .position_any(|entry| entry.alive && entry.dir == dir && entry.lower.as_ref() == key && (entry.name.as_ref() == name || entry.name.to_lowercase() == name.to_lowercase()))
     }
 
     /// Adds a new file or folder, or refreshes size and time of a known one.
     pub fn upsert(&mut self, folder: &str, name: &str, size: u64, mtime: u64, is_dir: bool) {
         let dir = self.folder_id(folder);
-        let lower = name.to_lowercase();
-        match self.find(dir, &lower) {
+        match self.find(dir, name) {
             Some(position) => {
                 let entry = &mut self.entries[position];
                 entry.size = size;
@@ -129,8 +166,7 @@ impl FastIndex {
     /// Marks a deleted file, or a deleted folder with everything inside it.
     pub fn remove(&mut self, folder: &str, name: &str) {
         let dir = self.folder_id(folder);
-        let lower = name.to_lowercase();
-        let Some(position) = self.find(dir, &lower) else { return };
+        let Some(position) = self.find(dir, name) else { return };
         let was_dir = self.entries[position].is_dir;
         self.entries[position].alive = false;
         if was_dir {
@@ -322,7 +358,7 @@ impl FastIndex {
         // Lowercasing millions of names is the slow part of loading; do it on all cores.
         let entries = raw
             .into_par_iter()
-            .map(|(name, dir, size, mtime, is_dir)| Entry { lower: name.to_lowercase().into(), name: name.into(), dir, size, mtime, is_dir, alive: true })
+            .map(|(name, dir, size, mtime, is_dir)| Entry { lower: search_key(&name).into(), name: name.into(), dir, size, mtime, is_dir, alive: true })
             .collect();
         Ok(FastIndex { dirs, entries, dir_map: HashMap::new() })
     }
@@ -540,6 +576,23 @@ mod tests {
         // plain words unchanged
         assert_eq!(names(&["주민"], false), vec!["주민 명단.xlsx"]);
         assert_eq!(names(&["pdf"], false).len(), 2);
+    }
+
+    #[test]
+    fn names_copied_from_a_mac_are_found_by_typed_hangul() {
+        let mac = "\u{1107}\u{1169}\u{1100}\u{1169}\u{1109}\u{1165}.hwp"; // 보고서.hwp, decomposed
+        let mut index = FastIndex::default();
+        let docs = index.add_dir(r"C:\Docs");
+        index.push(docs, mac, 1, 1, false);
+        let count = |index: &FastIndex, term: &str| index.search(&[term.to_string()], 10, |_, _| true).1;
+        assert_eq!((count(&index, "보고서"), count(&index, "ㅂㄱㅅ")), (1, 1));
+        // The stored name, used to open the file, is untouched.
+        assert_eq!(index.full_path(&index.entries[0]), format!(r"C:\Docs\{mac}"));
+        // The same name typed on Windows is another file; removing one keeps the other.
+        index.upsert(r"C:\Docs", "보고서.hwp", 2, 2, false);
+        assert_eq!(count(&index, "보고서"), 2);
+        index.remove(r"C:\Docs", mac);
+        assert_eq!(count(&index, "보고서"), 1);
     }
 
     #[test]

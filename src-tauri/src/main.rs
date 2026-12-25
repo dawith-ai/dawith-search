@@ -1468,6 +1468,8 @@ fn query_with_scope(query: &str, options: &Value) -> String {
 #[tauri::command]
 async fn search(app: AppHandle, state: State<'_, AppState>, query: String, options: Option<Value>) -> Result<Value, String> {
     let started = std::time::Instant::now();
+    // A name pasted from a Mac arrives decomposed.
+    let query = fastindex::compose_hangul(&query).into_owned();
     let options = options.unwrap_or_else(|| json!({}));
     let limit = options
         .get("limit")
@@ -2780,7 +2782,7 @@ mod tests {
             println!("[{query}] total={} partial={} {}ms", found.total, found.partial, started.elapsed().as_millis());
             if std::env::var_os("DAWITH_SPOTLIGHT_NAMES").is_some() {
                 for record in &found.records {
-                    println!("    {}", name_query::compose_hangul(record["name"].as_str().unwrap_or("")));
+                    println!("    {}", fastindex::compose_hangul(record["name"].as_str().unwrap_or("")));
                 }
             }
         }

@@ -8,6 +8,7 @@
 //! files are ZIP containers; a minimal reader below avoids a ZIP dependency
 //! (flate2 is already linked through lopdf).
 
+use crate::fastindex::compose_hangul;
 use rayon::prelude::*;
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -1089,11 +1090,12 @@ pub fn search(data_dir: &Path, query: &Query, limit: usize) -> (Vec<Value>, usiz
                 if !query.extensions.is_empty() && !query.extensions.iter().any(|item| *item == extension) {
                     return None;
                 }
-                let lower_name = name.to_lowercase();
+                let lower_name = compose_hangul(&name).to_lowercase();
                 if !query.name.iter().all(|term| lower_name.contains(term.as_str())) {
                     return None;
                 }
                 let text = decompress(doc);
+                let text = compose_hangul(&text);
                 let lower = text.to_ascii_lowercase();
                 if !query.body.iter().all(|term| lower.contains(term.as_str())) {
                     return None;

@@ -4,10 +4,9 @@
 // Spotlight for candidates with `spotlight_expression` and then checks what
 // Spotlight cannot judge (`matches_path`, `matches_attributes`), so both sides
 // give the same meaning to initials, `!`, `|`, ext:, size: and dm:.
-use crate::fastindex::{compile_term, pattern_in, pattern_position, QChar, INITIALS};
+use crate::fastindex::{compile_term, compose_hangul, pattern_in, pattern_position, QChar, INITIALS};
 use crate::{category_extensions, now_millis, parse_size_bytes};
 use serde_json::Value;
-use std::borrow::Cow;
 
 const HUGE_BYTES: u64 = 16 * 1024 * 1024;
 
@@ -172,12 +171,12 @@ impl NameQuery {
 
     /// Everything the query asks of a file, on a full record.
     pub fn matches(&self, record: &Value) -> bool {
-        let text = |key: &str| record.get(key).and_then(Value::as_str).unwrap_or("").to_lowercase();
         if !self.matches_attributes(record) { return false; }
         if self.starred && !record.get("starred").and_then(Value::as_bool).unwrap_or(false) { return false; }
         let tagged = |tag: &String| record.get("tags").and_then(Value::as_array).is_some_and(|tags| tags.iter().filter_map(Value::as_str).any(|value| value.eq_ignore_ascii_case(tag)));
         if !self.tags.iter().all(tagged) { return false; }
-        let target = text(if self.path_target { "fullPath" } else { "name" });
+        // Files copied from a Mac carry decomposed names on every system.
+        let target = compose_hangul(record.get(if self.path_target { "fullPath" } else { "name" }).and_then(Value::as_str).unwrap_or("")).to_lowercase();
         self.groups.iter().all(|group| group.clauses.iter().any(|clause| clause.matches(&target)))
     }
 
@@ -203,7 +202,8 @@ impl NameQuery {
     /// (accents, wildcards, 사 finds 산) and must not lose results here.
     fn judged_by_spotlight(&self, group: &Group) -> bool {
         !group.path
-            && group.clauses.iter().all(|clause| !clause.negated && clause.pattern.is_none())
+            // Spotlight has `*` but no `?`: "test?.txt" would find nothing.
+            && group.clauses.iter().all(|clause| !clause.negated && clause.pattern.is_none() && !clause.text.contains('?'))
             && (group.clauses.len() == 1 || !self.path_target)
     }
 
@@ -240,7 +240,7 @@ impl NameQuery {
             } else if !group.path && !self.path_target && group.clauses.iter().all(|clause| !clause.negated) {
                 parts.push(any_of(group.clauses.iter().map(|clause| match &clause.pattern {
                     Some(pattern) => pattern_expression(pattern, &name_contains),
-                    None => name_contains(&clause.text),
+                    None => name_contains(&clause.text.replace('?', "*")),
                 }).collect()));
             }
         }
@@ -320,32 +320,6 @@ fn pattern_expression(pattern: &[QChar], name_contains: &dyn Fn(&str) -> String)
     joined(parts, " && ")
 }
 
-/// Joins decomposed Hangul (macOS file names) into whole syllables. Other
-/// decomposed letters, such as accented Latin ones, are left as they are.
-pub fn compose_hangul(text: &str) -> Cow<'_, str> {
-    if !text.chars().any(|c| ('\u{1100}'..='\u{11FF}').contains(&c)) {
-        return Cow::Borrowed(text);
-    }
-    let mut composed = String::with_capacity(text.len());
-    for c in text.chars() {
-        let code = c as u32;
-        let previous = composed.chars().next_back().map_or(0, |last| last as u32);
-        let joined = match code {
-            0x1161..=0x1175 if (0x1100..=0x1112).contains(&previous) => Some(0xAC00 + ((previous - 0x1100) * 21 + (code - 0x1161)) * 28),
-            0x11A8..=0x11C2 if (0xAC00..=0xD7A3).contains(&previous) && (previous - 0xAC00) % 28 == 0 => Some(previous + code - 0x11A7),
-            _ => None,
-        };
-        match joined.and_then(char::from_u32) {
-            Some(syllable) => {
-                composed.pop();
-                composed.push(syllable);
-            }
-            None => composed.push(c),
-        }
-    }
-    Cow::Owned(composed)
-}
-
 /// How well a name matches, as in the fast index: 0 exact name, 1 starts with
 /// the first word, 2 word start, 3 anywhere. Combined with recency in
 /// fastindex::relevance_score; a clicked column overrides it.
@@ -387,6 +361,7 @@ impl NameRank {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::borrow::Cow;
     use serde_json::json;
 
     // "직인" the way macOS reports it.
@@ -433,6 +408,8 @@ mod tests {
             let parsed = NameQuery::parse(query, false);
             let on_index: Vec<usize> = (0..names.len()).filter(|i| parsed.matches(&file(names[*i], 1, 1))).collect();
             assert_eq!(on_index, expected, "index: {query}");
+            let from_mac: Vec<usize> = (0..names.len()).filter(|i| parsed.matches(&file(&decomposed(names[*i]), 1, 1))).collect();
+            assert_eq!(from_mac, expected, "decomposed: {query}");
             // Plain words are not checked on a path, so only look at the rest.
             for (position, name) in names.iter().enumerate() {
                 let kept = parsed.matches_path(&format!("/Users/me/{}", decomposed(name)));
@@ -528,6 +505,14 @@ mod tests {
         // Typing 직인 after an initial: the open syllable still matches 인.
         assert!(NameQuery::parse("ㅈ이", true).matches_path("/직인.hwp"));
         assert!(!NameQuery::parse("ㅈ이", false).matches_path("/직인.hwp"));
+    }
+
+    #[test]
+    fn question_mark_is_checked_here_on_the_mac() {
+        let parsed = NameQuery::parse("시험?.txt", false);
+        assert_eq!(parsed.spotlight_expression(true).as_deref(), Some("kMDItemFSName == \"*시험*.txt*\"cd"));
+        let kept = |name: &str| parsed.matches_path(&format!("/d/{}", decomposed(name)));
+        assert_eq!((kept("시험1.txt"), kept("시험12.txt"), kept("시험.txt"), kept("새 시험1.txt")), (true, false, false, false));
     }
 
     #[test]

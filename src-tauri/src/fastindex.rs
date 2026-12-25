@@ -347,7 +347,7 @@ pub enum QChar {
 const SYLLABLE_BASE: u32 = 0xAC00;
 const SYLLABLE_LAST: u32 = 0xD7A3;
 // Compatibility jamo (what a keyboard types) for the 19 initial consonants.
-const INITIALS: [char; 19] = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+pub const INITIALS: [char; 19] = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
 
 fn syllable_parts(c: char) -> Option<(u32, u32, u32)> {
     let code = c as u32;

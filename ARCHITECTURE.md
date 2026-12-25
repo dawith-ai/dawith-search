@@ -38,6 +38,7 @@ flowchart LR
 - `RemoteServer`: 토큰 인증, 요청 제한, 검색 루트 realpath allowlist
 - `main.js`: single-instance, crash logging, IPC 경로 경계
 - `src-tauri/src/main.rs`: 경량 런타임의 검색·경로·파일 작업 명령과 OS adapter
+- `src-tauri/src/name_query.rs`: 이름 검색어 해석(초성·`!`·`|`·`ext:`·`size:`·`dm:`). Windows/Linux 색인과 macOS Spotlight 결과가 같은 해석을 사용
 - `src/renderer/tauri-bridge.js`: 기존 renderer의 핵심 API를 Tauri command로 연결
 - `renderer/app.js`: 검색 작업대, 저장 검색, Quick Look, 안전한 파일 작업
 

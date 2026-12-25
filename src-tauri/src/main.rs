@@ -3,7 +3,7 @@
 use rfd::FileDialog;
 use serde_json::{json, Value};
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -13,6 +13,9 @@ use tauri::{AppHandle, Emitter, Manager, State, Window};
 mod convert;
 mod content;
 mod fastindex;
+mod name_query;
+
+use name_query::{NameQuery, NameRank};
 
 struct AppState {
     config: Mutex<Value>,
@@ -828,152 +831,28 @@ fn parse_size_bytes(value: &str) -> Option<(char, u64)> {
 
 fn query_matches(record: &Value, raw_query: &str, use_natural_language: bool) -> bool {
     let query = if use_natural_language { translate_natural_query(raw_query) } else { raw_query.to_string() };
-    if query.trim().is_empty() {
-        return true;
-    }
-    let name = record.get("name").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
-    let full_path = record.get("fullPath").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
-    let extension = record.get("ext").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase();
-    let is_dir = record.get("isDir").and_then(Value::as_bool).unwrap_or(false);
-    let size = record.get("size").and_then(Value::as_u64).unwrap_or(0);
-    let mtime = record.get("mtime").and_then(Value::as_u64).unwrap_or(0);
-    let mut target = name.as_str();
-    let mut required_extensions = Vec::new();
-    let mut required_type: Option<bool> = None;
-    let mut terms: Vec<Vec<(String, bool)>> = Vec::new();
-
-    for token in query.split_whitespace() {
-        let clean = token.trim_matches(|character| character == '"' || character == '\'' || character == '(' || character == ')');
-        let lower = clean.to_ascii_lowercase();
-        if lower.ends_with(':') {
-            let category = lower.trim_end_matches(':');
-            if category == "folder" || category == "directory" { required_type = Some(true); continue; }
-            if category == "file" { required_type = Some(false); continue; }
-            let extensions = category_extensions(category);
-            if !extensions.is_empty() { required_extensions.extend(extensions.iter().map(|value| (*value).to_string())); continue; }
-        }
-        if let Some(value) = lower.strip_prefix("ext:") {
-            required_extensions.extend(value.split(&[',', ';'][..]).filter(|item| !item.is_empty()).map(|item| item.trim_start_matches('.').to_string()));
-            continue;
-        }
-        if let Some(value) = lower.strip_prefix("path:").or_else(|| lower.strip_prefix("p:")) {
-            target = full_path.as_str();
-            if !value.is_empty() { terms.push(vec![(value.to_string(), false)]); }
-            continue;
-        }
-        if let Some(value) = lower.strip_prefix("size:") {
-            if value == "huge" && size < 16 * 1024 * 1024 { return false; }
-            if let Some((operator, bytes)) = parse_size_bytes(value) {
-                let matched = match operator { 'G' => size >= bytes, 'L' => size <= bytes, '>' => size > bytes, '<' => size < bytes, _ => size == bytes };
-                if !matched { return false; }
-            }
-            continue;
-        }
-        if let Some(value) = lower.strip_prefix("dm:") {
-            let seconds: u64 = if value == "today" || value == "yesterday" { 86_400 } else if value == "lastweek" { 7 * 86_400 } else { 0 };
-            if seconds > 0 && mtime < now_millis().saturating_sub(seconds * 1000) { return false; }
-            continue;
-        }
-        if lower == "starred:" || lower == "star:" {
-            if !record.get("starred").and_then(Value::as_bool).unwrap_or(false) { return false; }
-            continue;
-        }
-        if let Some(tag) = lower.strip_prefix("tag:") {
-            let has_tag = record
-                .get("tags")
-                .and_then(Value::as_array)
-                .map(|tags| tags.iter().filter_map(Value::as_str).any(|value| value.eq_ignore_ascii_case(tag)))
-                .unwrap_or(false);
-            if !has_tag { return false; }
-            continue;
-        }
-        if lower.starts_with("content:") || lower.starts_with("dupe:") { continue; }
-        let clauses = clean.split('|').filter(|item| !item.is_empty()).map(|item| {
-            let (negated, value) = if let Some(value) = item.strip_prefix('!').or_else(|| item.strip_prefix('-')) { (true, value) } else { (false, item) };
-            (value.to_ascii_lowercase(), negated)
-        }).collect::<Vec<_>>();
-        if !clauses.is_empty() { terms.push(clauses); }
-    }
-
-    if required_type.is_some_and(|expected| expected != is_dir) { return false; }
-    if !required_extensions.is_empty() && (!required_extensions.iter().any(|value| value == &extension) || is_dir) { return false; }
-    terms.iter().all(|clauses| clauses.iter().any(|(term, negated)| {
-        let matched = target.contains(term);
-        if *negated { !matched } else { matched }
-    }))
-}
-
-fn mac_spotlight_expression(query: &str) -> String {
-    let mut clauses = Vec::new();
-    let lower = query.to_ascii_lowercase();
-    let category_extensions: Option<Vec<&str>> = if lower.contains("doc:") {
-        Some(vec!["doc", "docx", "pdf", "xls", "xlsx", "ppt", "pptx", "txt", "hwp", "hwpx", "csv", "rtf", "odt", "ods", "odp", "md"])
-    } else if lower.contains("pic:") || lower.contains("image:") {
-        Some(vec!["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic"])
-    } else if lower.contains("video:") {
-        Some(vec!["mp4", "mkv", "avi", "mov", "wmv", "webm"])
-    } else if lower.contains("audio:") {
-        Some(vec!["mp3", "wav", "flac", "aac", "ogg", "m4a"])
-    } else {
-        None
-    };
-    for term in query_terms(query) {
-        let escaped = term.replace('"', "\\\"");
-        clauses.push(format!("kMDItemFSName == \"*{escaped}*\"cd"));
-    }
-    if let Some(extensions) = category_extensions {
-        let ext = extensions
-            .iter()
-            .map(|value| format!("kMDItemFSName == \"*.{value}\"cd"))
-            .collect::<Vec<_>>();
-        clauses.push(format!("({})", ext.join(" || ")));
-    }
-    if clauses.is_empty() {
-        "kMDItemFSName == \"*\"cd".to_string()
-    } else if clauses.len() == 1 {
-        clauses.remove(0)
-    } else {
-        format!("({})", clauses.join(" && "))
-    }
-}
-
-/// How well a name matches, as in the Windows/Linux index: 0 exact name,
-/// 1 starts with the first word, 2 word start, 3 anywhere. Combined with
-/// recency in fastindex::relevance_score; a clicked column overrides it.
-fn name_rank(name: &str, terms: &[String]) -> u8 {
-    let lower = name.to_lowercase();
-    let whole = terms.join(" ").to_lowercase();
-    let stem = lower.rsplit_once('.').map(|(stem, _)| stem).filter(|stem| !stem.is_empty()).unwrap_or(&lower);
-    if !whole.is_empty() && (lower == whole || stem == whole) {
-        return 0;
-    }
-    let Some(first) = terms.first().map(|term| term.to_lowercase()) else { return 3 };
-    match lower.find(&first) {
-        Some(0) => 1,
-        Some(byte) => match lower[..byte].chars().last() {
-            Some(c) if !c.is_alphanumeric() => 2,
-            _ => 3,
-        },
-        None => 3,
-    }
+    NameQuery::parse(&query, false).matches(record)
 }
 
 fn sort_records(records: &mut [Value], query: &str, sort_by: Option<&str>, descending: bool) {
-    let terms = query_terms(query);
+    let rank = NameRank::new(&query_terms(query));
     let now = fastindex::now_millis();
     let text = |record: &Value, key: &str| record.get(key).and_then(Value::as_str).unwrap_or("").to_lowercase();
     let number = |record: &Value, key: &str| record.get(key).and_then(Value::as_u64).unwrap_or(0);
+    if !matches!(sort_by, Some("name" | "path" | "size" | "mtime" | "ext")) {
+        records.sort_by_cached_key(|record| {
+            let score = fastindex::relevance_score(rank.rank(record.get("name").and_then(Value::as_str).unwrap_or("")), number(record, "mtime"), now);
+            (std::cmp::Reverse(score), std::cmp::Reverse(number(record, "mtime")), text(record, "name"))
+        });
+        return;
+    }
     records.sort_by(|a, b| {
         let ordering = match sort_by.unwrap_or("") {
             "name" => text(a, "name").cmp(&text(b, "name")),
             "path" => text(a, "path").cmp(&text(b, "path")).then_with(|| text(a, "name").cmp(&text(b, "name"))),
             "size" => number(a, "size").cmp(&number(b, "size")),
             "mtime" => number(a, "mtime").cmp(&number(b, "mtime")),
-            "ext" => text(a, "ext").cmp(&text(b, "ext")).then_with(|| text(a, "name").cmp(&text(b, "name"))),
-            _ => {
-                let score = |record: &Value| fastindex::relevance_score(name_rank(record.get("name").and_then(Value::as_str).unwrap_or(""), &terms), number(record, "mtime"), now);
-                return score(b).cmp(&score(a)).then_with(|| number(b, "mtime").cmp(&number(a, "mtime"))).then_with(|| text(a, "name").cmp(&text(b, "name")));
-            }
+            _ => text(a, "ext").cmp(&text(b, "ext")).then_with(|| text(a, "name").cmp(&text(b, "name"))),
         };
         if descending { ordering.reverse() } else { ordering }
     });
@@ -982,48 +861,109 @@ fn sort_records(records: &mut [Value], query: &str, sort_by: Option<&str>, desce
 /// Spotlight (macOS) returns matches in its own order. Read up to
 /// SPOTLIGHT_MAX of them, order them like the index and report the real
 /// total, so ranking and "load more" behave as on Windows.
-const SPOTLIGHT_MAX: usize = 5000;
+const SPOTLIGHT_MAX: usize = 20_000;
+/// Past SPOTLIGHT_MAX, results are only counted, and listing a whole home
+/// folder takes minutes. Stop counting after this long.
+const SPOTLIGHT_COUNT_TIME: std::time::Duration = std::time::Duration::from_secs(2);
+/// Longest time spent reading candidates when few of them match.
+const SPOTLIGHT_SCAN_TIME: std::time::Duration = std::time::Duration::from_secs(10);
 
-fn search_spotlight(query: &str, roots: &[PathBuf], options: &Value, limit: usize) -> Result<(Vec<Value>, usize), String> {
-    if query.trim().is_empty() {
-        return Ok((Vec::new(), 0));
+#[derive(Default)]
+struct SpotlightResults {
+    records: Vec<Value>,
+    total: usize,
+    // More files may match than `total` says.
+    partial: bool,
+}
+
+/// Runs one Spotlight query and hands over its paths one at a time, since a
+/// home folder can hold millions of them. Returns false when `visit` stopped it.
+fn for_each_spotlight_path(root: &Path, expression: &str, mut visit: impl FnMut(&str) -> bool) -> Result<bool, String> {
+    let mut child = hidden_command(SPOTLIGHT_COMMAND)
+        .args(["-0", "-onlyin"])
+        .arg(root)
+        .arg(expression)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| error.to_string())?;
+    let mut output = BufReader::with_capacity(1 << 16, child.stdout.take().ok_or("Spotlight 검색 결과를 읽지 못했습니다.")?);
+    let mut path = Vec::new();
+    while output.read_until(0, &mut path).map_err(|error| error.to_string())? > 0 {
+        if path.last() == Some(&0) { path.pop(); }
+        if !path.is_empty() && !visit(&String::from_utf8_lossy(&path)) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Ok(false);
+        }
+        path.clear();
     }
-    let expression = mac_spotlight_expression(query);
+    let output = child.wait_with_output().map_err(|error| error.to_string())?;
+    if !output.status.success() {
+        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if detail.is_empty() {
+            "Spotlight 검색을 실행하지 못했습니다.".to_string()
+        } else {
+            format!("Spotlight 검색을 실행하지 못했습니다: {detail}")
+        });
+    }
+    Ok(true)
+}
+
+fn search_spotlight(query: &str, roots: &[PathBuf], options: &Value, limit: usize) -> Result<SpotlightResults, String> {
+    use rayon::prelude::*;
+    let composing = options.get("composing").and_then(Value::as_bool).unwrap_or(false);
+    let parsed = NameQuery::parse(query, composing);
+    let Some(expression) = parsed.spotlight_expression(false) else {
+        return Ok(SpotlightResults::default());
+    };
     let mut paths: Vec<String> = Vec::new();
+    // Only overlapping roots can report a file twice.
     let mut seen = HashSet::new();
     let mut total = 0usize;
+    let mut partial = false;
     for root in roots {
-        let output = hidden_command(SPOTLIGHT_COMMAND)
-            .arg("-onlyin")
-            .arg(root)
-            .arg(&expression)
-            .output()
-            .map_err(|error| error.to_string())?;
-        if !output.status.success() {
-            let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
-            return Err(if detail.is_empty() {
-                "Spotlight 검색을 실행하지 못했습니다.".to_string()
-            } else {
-                format!("Spotlight 검색을 실행하지 못했습니다: {detail}")
-            });
-        }
-        for path in String::from_utf8_lossy(&output.stdout).lines() {
-            let path = path.trim();
-            if path.is_empty() || !seen.insert(path.to_string()) {
-                continue;
+        let mut reading_since = None;
+        partial |= !for_each_spotlight_path(root, &expression, |path| {
+            let elapsed = reading_since.get_or_insert_with(std::time::Instant::now).elapsed();
+            let full = paths.len() >= SPOTLIGHT_MAX;
+            if (full && elapsed > SPOTLIGHT_COUNT_TIME) || elapsed > SPOTLIGHT_SCAN_TIME {
+                return false;
             }
-            total += 1;
-            if paths.len() < SPOTLIGHT_MAX {
-                paths.push(path.to_string());
+            if parsed.matches_path(path) && (roots.len() == 1 || seen.insert(path.to_string())) {
+                total += 1;
+                if !full { paths.push(path.to_string()); }
             }
-        }
+            true
+        })?;
     }
-    let mut records: Vec<Value> = paths.iter().filter_map(|path| spotlight_record(Path::new(path))).collect();
+    if paths.len() >= SPOTLIGHT_MAX {
+        // Too many to read them all, and Spotlight chose which came first. Add
+        // the better matches it finds by file name alone, as before 1.3.32.
+        let narrow = parsed.spotlight_expression(true).unwrap_or_default();
+        let mut known: HashSet<String> = paths.iter().cloned().collect();
+        let mut left = 5000usize;
+        for root in roots {
+            for_each_spotlight_path(root, &narrow, |path| {
+                if parsed.matches_path(path) {
+                    left = left.saturating_sub(1);
+                    if known.insert(path.to_string()) { paths.push(path.to_string()); }
+                }
+                left > 0
+            })?;
+        }
+        total = total.max(paths.len());
+    }
+    let mut records: Vec<Value> = paths.par_iter().filter_map(|path| spotlight_record(Path::new(path))).collect();
+    let found = records.len();
+    records.retain(|record| parsed.matches_attributes(record));
+    total -= found - records.len();
     let sort_by = options.get("sortBy").and_then(Value::as_str);
     let descending = options.get("sortOrder").and_then(Value::as_str) == Some("desc");
     sort_records(&mut records, query, sort_by, descending);
     records.truncate(limit);
-    Ok((records, total))
+    Ok(SpotlightResults { records, total, partial })
 }
 
 // Older installers bundled `../bin/native/**` under `_up_/bin/native`, so
@@ -1443,6 +1383,9 @@ fn search_local_index(
             .map(|token| token.trim_matches(|c| c == '"' || c == '\'' || c == '(' || c == ')').to_lowercase())
             .filter(|token| !token.is_empty() && !token.contains([':', '|', '*', '?']) && !token.starts_with(['!', '-']))
             .collect::<Vec<_>>();
+        // Words with bare initials (ㅈㅇ) are left to the matcher below.
+        let literal = positive.iter().filter(|term| fastindex::compile_term(term, false).is_none()).collect::<Vec<_>>();
+        let parsed = NameQuery::parse(&if use_natural_language { translate_natural_query(query) } else { query.to_string() }, false);
         let duplicate_counts: HashMap<String, usize> = if duplicate_by_size || duplicate_by_name {
             let mut counts = HashMap::new();
             for entry in index.entries.iter().filter(|entry| !entry.is_dir) {
@@ -1458,7 +1401,7 @@ fn search_local_index(
             .entries
             .par_iter()
             .enumerate()
-            .filter(|(_, entry)| positive.iter().all(|term| entry.lower.contains(term.as_str())) && in_scope(entry))
+            .filter(|(_, entry)| literal.iter().all(|term| entry.lower.contains(term.as_str())) && in_scope(entry))
             .filter(|(_, entry)| {
                 if !(duplicate_by_size || duplicate_by_name) { return true; }
                 if entry.is_dir { return false; }
@@ -1468,7 +1411,7 @@ fn search_local_index(
             .filter_map(|(position, entry)| {
                 let mut record = entry_record(index, entry);
                 if needs_metadata { hydrate_records(std::slice::from_mut(&mut record), metadata); }
-                (query_matches(&record, query, use_natural_language) && record_matches_content(&record, query)).then_some((position as u32, record))
+                (parsed.matches(&record) && record_matches_content(&record, query)).then_some((position as u32, record))
             })
             .collect();
         let total = matched.len();
@@ -1476,7 +1419,8 @@ fn search_local_index(
         let descending = options.get("sortOrder").and_then(Value::as_str) == Some("desc");
         // Default order: match quality and recency together, as in the fast path.
         let now = fastindex::now_millis();
-        let score = |entry: &fastindex::Entry| fastindex::relevance_score(name_rank(&entry.name, &positive), entry.mtime, now);
+        let rank = NameRank::new(&positive);
+        let score = |entry: &fastindex::Entry| fastindex::relevance_score(rank.rank(&entry.name), entry.mtime, now);
         matched.sort_by(|a, b| {
             let (ea, eb) = (&index.entries[a.0 as usize], &index.entries[b.0 as usize]);
             let ordering = match sort {
@@ -1637,14 +1581,20 @@ async fn search(app: AppHandle, state: State<'_, AppState>, query: String, optio
         }
     }
     if cfg!(target_os = "macos") {
-        let (mut results, total_matches) = search_spotlight(&normalized_query, &roots, &options, limit)?;
-        hydrate_records(&mut results, &metadata);
+        let mut found = search_spotlight(&normalized_query, &roots, &options, limit)?;
+        hydrate_records(&mut found.records, &metadata);
         return Ok(json!({
-            "results": results,
-            "totalMatches": total_matches,
+            "results": found.records,
+            "totalMatches": found.total,
+            "totalIsPartial": found.partial,
             "totalIndexed": null,
             "elapsedMs": started.elapsed().as_millis(),
-            "backend": "spotlight"
+            "backend": "spotlight",
+            "warning": if found.partial {
+                Value::String("파일이 많아 일부만 확인했습니다. 단어나 조건을 더 넣어 주세요.".to_string())
+            } else {
+                Value::Null
+            }
         }));
     }
 
@@ -2814,12 +2764,26 @@ mod tests {
     }
 
     #[test]
-    fn spotlight_name_query_uses_case_and_diacritic_insensitive_substring_match() {
-        assert_eq!(
-            mac_spotlight_expression("kakao"),
-            "kMDItemFSName == \"*kakao*\"cd"
-        );
+    fn spotlight_command_does_not_depend_on_path() {
         assert_eq!(SPOTLIGHT_COMMAND, "/usr/bin/mdfind");
+    }
+
+    /// Runs real searches on a folder prepared by hand (see 작업일지.md); the
+    /// folder must already be in the Spotlight index.
+    /// DAWITH_SPOTLIGHT_DIR=<folder> DAWITH_SPOTLIGHT_QUERY=<query> cargo test spotlight_smoke -- --nocapture
+    #[test]
+    fn spotlight_smoke_from_env() {
+        let (Ok(dir), Ok(queries)) = (std::env::var("DAWITH_SPOTLIGHT_DIR"), std::env::var("DAWITH_SPOTLIGHT_QUERY")) else { return };
+        for query in queries.split('\n') {
+            let started = std::time::Instant::now();
+            let found = search_spotlight(query, &[PathBuf::from(&dir)], &json!({ "sortBy": "name" }), usize::MAX).unwrap();
+            println!("[{query}] total={} partial={} {}ms", found.total, found.partial, started.elapsed().as_millis());
+            if std::env::var_os("DAWITH_SPOTLIGHT_NAMES").is_some() {
+                for record in &found.records {
+                    println!("    {}", name_query::compose_hangul(record["name"].as_str().unwrap_or("")));
+                }
+            }
+        }
     }
 
     #[test]

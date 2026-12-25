@@ -22,6 +22,7 @@ const RESULT_MAX = 5000;
 let resultLimit = RESULT_PAGE;
 let resultKey = '';
 let lastTotalMatches = 0;
+let lastTotalIsPartial = false; // more files may match than were counted
 let loadingMoreResults = false;
 let searchInFlight = false;
 let searchQueued = false;
@@ -832,6 +833,7 @@ async function runSearch() {
     lastSearchIndexing = Boolean(res.indexing);
     const signature = currentFilter + '\u0000' + lastSearchWarning + '\u0000' + rawInput + '\u0000' + nextResults.map(item => item.fullPath + '|' + item.size + '|' + item.mtime + '|' + item.starred).join('\u0001');
     lastTotalMatches = Number(res.totalMatches) || nextResults.length;
+    lastTotalIsPartial = Boolean(res.totalIsPartial);
     if (signature !== lastRenderedSignature) {
       lastRenderedSignature = signature;
       searchResults = nextResults;
@@ -867,7 +869,7 @@ async function runSearch() {
       ? 'Spotlight 사용 중'
       : '검색 준비 완료';
 
-    statMatches.textContent = `${res.totalMatches.toLocaleString()}개 항목 발견`;
+    statMatches.textContent = `${res.totalMatches.toLocaleString()}개${lastTotalIsPartial ? ' 이상' : ''} 항목 발견`;
     statElapsed.textContent = `${res.elapsedMs} ms`;
     if (Number.isFinite(res.totalIndexed)) {
       statTotalIndexed.textContent = `색인 항목: ${res.totalIndexed.toLocaleString()}개`;
@@ -950,11 +952,12 @@ function updateResultsFooter() {
   tableBody.querySelector('.results-more')?.remove();
   const shown = searchResults.length;
   if (!shown || lastTotalMatches <= shown) return;
+  const total = `${lastTotalMatches.toLocaleString()}개${lastTotalIsPartial ? ' 이상' : ''}`;
   const footer = document.createElement('div');
   footer.className = 'results-more';
   footer.textContent = resultLimit >= RESULT_MAX
-    ? `전체 ${lastTotalMatches.toLocaleString()}개 중 ${shown.toLocaleString()}개까지 보여 줍니다. 검색어를 더 넣어 범위를 좁혀 보세요.`
-    : `전체 ${lastTotalMatches.toLocaleString()}개 중 ${shown.toLocaleString()}개 표시 · 아래로 내리면 더 불러옵니다`;
+    ? `전체 ${total} 중 ${shown.toLocaleString()}개까지 보여 줍니다. 검색어를 더 넣어 범위를 좁혀 보세요.`
+    : `전체 ${total} 중 ${shown.toLocaleString()}개 표시 · 아래로 내리면 더 불러옵니다`;
   tableBody.appendChild(footer);
 }
 

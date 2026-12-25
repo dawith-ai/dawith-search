@@ -124,7 +124,7 @@
   - 첫 실행: 파일 목록을 만드는 데 C 드라이브 기준 1분 정도 걸리고(네트워크 공유폴더가 있으면 더 오래), 찾은 파일부터 바로 검색됩니다. 첫 실행 안내 창과 제목 표시줄 진행 막대(%)로 진행 상황을 보여 줍니다.
   - 다음 실행: 목록을 `~/.dawith-search/index-v2.bin`에 저장해 두므로 켜자마자 검색할 수 있고, 백그라운드에서 폴더를 다시 읽어 새 목록으로 교체합니다. 앱을 켜 둔 동안에는 파일 생성·삭제·이름 변경을 운영체제 알림으로 받아 1초 안팎에 색인에 반영합니다(`notify`).
   - Everything 연결(선택): 기본으로 사용하지 않습니다. 고급 사용자는 `~/.dawith-search/config.json`에 `"useEverything": true`를 넣어 실행 중인 Voidtools Everything(SDK IPC bridge)과 `goz`/`gozd` NTFS 엔진을 켤 수 있습니다(설정 화면은 아직 없음). 두 도우미는 설치본에 선택 구성 요소로 들어 있으며, 앱은 사용자의 `Everything.exe`를 복사하거나 재배포하지 않습니다. `DAWITH_EVERYTHING_IPC_PATH`/`DAWITH_GOZ_PATH`로 경로를 직접 지정할 수 있습니다.
-- macOS: 단순 파일명 검색은 Spotlight `mdfind`를 사용하고, `ext:`, `size:`, `dm:`, `content:`, 태그 같은 복합 검색은 앱의 로컬 인덱서로 처리합니다.
+- macOS: 파일 이름 검색은 Spotlight `mdfind`로 후보를 찾고, 초성·`!`·`|`·`ext:`·`size:`·`dm:` 조건은 Windows 색인과 같은 규칙(`src-tauri/src/name_query.rs`)으로 앱이 다시 확인합니다. 홈 폴더 전체를 따로 색인하지 않으며, Spotlight가 색인하지 않는 폴더의 파일은 나오지 않습니다. 결과가 5,000개를 넘으면 세기를 멈추고 "이상"으로 표시합니다. `tag:`·`starred:` 조건은 아직 적용되지 않습니다.
 - 기타 플랫폼: Node.js 파일시스템 기반 초기 색인과 `chokidar` 기반 변경 감시를 사용합니다. 접근할 수 없는 폴더는 건너뛰고 검색 가능한 파일은 계속 색인합니다.
 
 `useEverything`을 켰더라도 Everything·goz가 준비되지 않았거나 해당 쿼리를 지원하지 않으면 Dawith 색인으로 검색합니다. Windows Tauri 패키지는 `build:tauri` 단계에서 IPC bridge와 `goz/gozd`를 함께 빌드하며, `gozd` 서비스 설치는 설정 화면에서 사용자가 명시적으로 승인할 때만 UAC를 요청합니다. 검색 속도는 OS 인덱스 상태, 지정한 루트, 파일 수에 따라 달라집니다.

@@ -45,7 +45,7 @@ jobs:
         include:
           - os: ubuntu-latest
             e2e_command: xvfb-run -a npm run test:e2e
-          - os: macos-15
+          - os: macos-latest
             e2e_command: npm run test:e2e
           - os: windows-latest
             e2e_command: npm run test:e2e
@@ -84,7 +84,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-latest
             command: npm run build:mac
           - os: windows-latest
             command: npm run build:win
@@ -127,7 +127,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-latest
           - os: windows-latest
           - os: ubuntu-22.04
     steps:
@@ -158,13 +158,13 @@ jobs:
           echo "$RUNNER_TEMP/dawith-test-bin" >> "$GITHUB_PATH"
           echo "DAWITH_TEST_OPEN_LOG=$RUNNER_TEMP/dawith-guide-open.log" >> "$GITHUB_ENV"
       - name: Add macOS universal Rust targets
-        if: matrix.os == 'macos-15'
+        if: matrix.os == 'macos-latest'
         run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: Build Windows native search helpers
         if: matrix.os == 'windows-latest'
         run: npm run build:everything-ipc:win && npm run build:goz:win
       - name: Build Tauri package
-        if: matrix.os == 'macos-15'
+        if: matrix.os == 'macos-latest'
         run: npm run build:tauri -- --target universal-apple-darwin
       - name: Build Tauri Windows package
         if: matrix.os == 'windows-latest'

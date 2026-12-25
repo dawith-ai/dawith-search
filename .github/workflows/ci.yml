@@ -9,6 +9,33 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect app changes
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Installers do not contain site/ or the root Markdown pages, so a commit
+      # that only touches those skips the packaging jobs. GitHub sometimes has
+      # no macOS runner to give for 15 minutes and then cancels the job, which
+      # failed CI for commits that changed nothing in the app.
+      - name: Compare with the previous commit
+        id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          app=true
+          if files=$(git diff --name-only "$BASE" HEAD 2>/dev/null); then
+            grep -qvE '^(site/|docs/|[^/]+\.md$)' <<<"$files" || app=false
+            # Bundled into the installers.
+            if grep -qx 'THIRD_PARTY_NOTICES.md' <<<"$files"; then app=true; fi
+          fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
   verify:
     name: Verify (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -50,7 +77,8 @@ jobs:
 
   package:
     name: Package (${{ matrix.os }})
-    needs: verify
+    needs: [changes, verify]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -92,7 +120,8 @@ jobs:
 
   package-tauri:
     name: Package Tauri (${{ matrix.os }})
-    needs: verify
+    needs: [changes, verify]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false

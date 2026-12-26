@@ -10,7 +10,7 @@ use chrono::{Datelike, Local, Months, NaiveDate, TimeZone};
 use serde_json::Value;
 
 /// The calendar words Everything users type: thisyear, lastyear, thismonth,
-/// lastmonth, 2026, 2026-12. Returns the first day and the day after the last.
+/// lastmonth, 2026, 2026-12, 2026-12-31. Returns the first day and the day after the last.
 fn calendar_range(value: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
     let year = |y: i32| Some((NaiveDate::from_ymd_opt(y, 1, 1)?, NaiveDate::from_ymd_opt(y + 1, 1, 1)?));
     let month = |y: i32, m: u32| {
@@ -26,12 +26,17 @@ fn calendar_range(value: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate
             month(previous.year(), previous.month())
         }
         _ => {
-            let (y, m) = value.split_once(['-', '/', '.']).map_or((value, None), |(y, m)| (y, Some(m)));
-            if y.len() != 4 { return None; }
-            let y: i32 = y.parse().ok().filter(|y| (1970..3000).contains(y))?;
-            match m {
-                Some(m) => month(y, m.parse().ok()?),
-                None => year(y),
+            let parts: Vec<&str> = value.split(['-', '/', '.']).collect();
+            if parts[0].len() != 4 { return None; }
+            let y: i32 = parts[0].parse().ok().filter(|y| (1970..3000).contains(y))?;
+            match parts[1..] {
+                [] => year(y),
+                [m] => month(y, m.parse().ok()?),
+                [m, d] => {
+                    let from = NaiveDate::from_ymd_opt(y, m.parse().ok()?, d.parse().ok()?)?;
+                    Some((from, from.succ_opt()?))
+                }
+                _ => None,
             }
         }
     }
@@ -528,7 +533,8 @@ mod tests {
         assert_eq!(range("thismonth"), Some((day(2027, 1, 1), day(2027, 2, 1))));
         assert_eq!(range("2028-02"), Some((day(2028, 2, 1), day(2028, 3, 1))));
         assert_eq!(range("2026"), range("lastyear"));
-        for bad in ["2026-13", "26", "tomorrow", "2026-12-31"] { assert_eq!(range(bad), None, "{bad}"); }
+        assert_eq!(range("2026-12-31"), Some((day(2026, 12, 31), day(2027, 1, 1))));
+        for bad in ["2026-13", "26", "tomorrow", "2026-02-30", "2026-1-2-3"] { assert_eq!(range(bad), None, "{bad}"); }
 
         let last_second = local_millis(day(2027, 1, 1)) - 1000;
         let record = |mtime: u64| json!({ "name": "결산.hwp", "fullPath": "/결산.hwp", "ext": "hwp", "size": 1, "mtime": mtime, "isDir": false });

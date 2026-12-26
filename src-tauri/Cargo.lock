@@ -771,6 +771,7 @@ name = "dawith-search"
 version = "1.3.34"
 dependencies = [
  "cfb 0.12.1",
+ "chrono",
  "encoding_rs",
  "flate2",
  "hwp",

@@ -6,7 +6,42 @@
 // give the same meaning to initials, `!`, `|`, ext:, size: and dm:.
 use crate::fastindex::{compile_term, compose_hangul, pattern_in, pattern_position, QChar, INITIALS};
 use crate::{category_extensions, now_millis, parse_size_bytes};
+use chrono::{Datelike, Local, Months, NaiveDate, TimeZone};
 use serde_json::Value;
+
+/// The calendar words Everything users type: thisyear, lastyear, thismonth,
+/// lastmonth, 2026, 2026-12. Returns the first day and the day after the last.
+fn calendar_range(value: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate)> {
+    let year = |y: i32| Some((NaiveDate::from_ymd_opt(y, 1, 1)?, NaiveDate::from_ymd_opt(y + 1, 1, 1)?));
+    let month = |y: i32, m: u32| {
+        let from = NaiveDate::from_ymd_opt(y, m, 1)?;
+        Some((from, from.checked_add_months(Months::new(1))?))
+    };
+    match value {
+        "thisyear" => year(today.year()),
+        "lastyear" => year(today.year() - 1),
+        "thismonth" => month(today.year(), today.month()),
+        "lastmonth" => {
+            let previous = today.checked_sub_months(Months::new(1))?;
+            month(previous.year(), previous.month())
+        }
+        _ => {
+            let (y, m) = value.split_once(['-', '/', '.']).map_or((value, None), |(y, m)| (y, Some(m)));
+            if y.len() != 4 { return None; }
+            let y: i32 = y.parse().ok().filter(|y| (1970..3000).contains(y))?;
+            match m {
+                Some(m) => month(y, m.parse().ok()?),
+                None => year(y),
+            }
+        }
+    }
+}
+
+fn local_millis(day: NaiveDate) -> u64 {
+    day.and_hms_opt(0, 0, 0)
+        .and_then(|midnight| Local.from_local_datetime(&midnight).earliest())
+        .map_or(0, |time| time.timestamp_millis().max(0) as u64)
+}
 
 const HUGE_BYTES: u64 = 16 * 1024 * 1024;
 
@@ -86,6 +121,8 @@ pub struct NameQuery {
     want_dir: Option<bool>,
     sizes: Vec<(char, u64)>,
     modified_within: Vec<u64>,
+    /// dm:2026, dm:lastmonth: local-calendar range in milliseconds, end excluded.
+    modified_between: Vec<(u64, u64)>,
     starred: bool,
     tags: Vec<String>,
 }
@@ -140,7 +177,11 @@ impl NameQuery {
                 match value {
                     "today" | "yesterday" => parsed.modified_within.push(86_400),
                     "lastweek" => parsed.modified_within.push(7 * 86_400),
-                    _ => {}
+                    _ => {
+                        if let Some((from, to)) = calendar_range(value, Local::now().date_naive()) {
+                            parsed.modified_between.push((local_millis(from), local_millis(to)));
+                        }
+                    }
                 }
                 continue;
             }
@@ -196,6 +237,7 @@ impl NameQuery {
         let now = now_millis();
         self.sizes.iter().all(|rule| size_matches(*rule, number("size")))
             && self.modified_within.iter().all(|seconds| number("mtime") >= now.saturating_sub(seconds * 1000))
+            && self.modified_between.iter().all(|&(from, to)| (from..to).contains(&number("mtime")))
     }
 
     /// Plain words are Spotlight's to judge. Its match is wider than ours
@@ -258,6 +300,12 @@ impl NameQuery {
         }
         for seconds in &self.modified_within {
             parts.push(format!("kMDItemFSContentChangeDate >= $time.now(-{seconds})"));
+        }
+        let now = now_millis();
+        for &(from, to) in &self.modified_between {
+            parts.push(format!("kMDItemFSContentChangeDate >= $time.now(-{})", now.saturating_sub(from) / 1000 + 1));
+            // A range that has not ended yet needs no upper bound.
+            if to < now { parts.push(format!("kMDItemFSContentChangeDate <= $time.now(-{})", (now - to) / 1000)); }
         }
         match parts.len() {
             // Only exclusions: look at every name. ("*" alone matches nothing.)
@@ -467,6 +515,25 @@ mod tests {
         assert!(!NameQuery::parse("ext:hwp", false).matches(&folder));
         assert!(NameQuery::parse("folder:", false).matches(&folder));
         assert!(NameQuery::parse("size:<1mb", false).matches(&folder));
+    }
+
+    #[test]
+    fn calendar_words_cross_the_new_year() {
+        let day = |y, m, d| NaiveDate::from_ymd_opt(y, m, d).unwrap();
+        let today = day(2027, 1, 1);
+        let range = |value: &str| calendar_range(value, today);
+        assert_eq!(range("thisyear"), Some((day(2027, 1, 1), day(2028, 1, 1))));
+        assert_eq!(range("lastyear"), Some((day(2026, 1, 1), day(2027, 1, 1))));
+        assert_eq!(range("lastmonth"), Some((day(2026, 12, 1), day(2027, 1, 1))));
+        assert_eq!(range("thismonth"), Some((day(2027, 1, 1), day(2027, 2, 1))));
+        assert_eq!(range("2028-02"), Some((day(2028, 2, 1), day(2028, 3, 1))));
+        assert_eq!(range("2026"), range("lastyear"));
+        for bad in ["2026-13", "26", "tomorrow", "2026-12-31"] { assert_eq!(range(bad), None, "{bad}"); }
+
+        let last_second = local_millis(day(2027, 1, 1)) - 1000;
+        let record = |mtime: u64| json!({ "name": "결산.hwp", "fullPath": "/결산.hwp", "ext": "hwp", "size": 1, "mtime": mtime, "isDir": false });
+        assert!(NameQuery::parse("dm:2026", false).matches(&record(last_second)));
+        assert!(!NameQuery::parse("dm:2026", false).matches(&record(last_second + 1000)));
     }
 
     #[test]

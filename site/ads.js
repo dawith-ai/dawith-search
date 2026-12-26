@@ -72,7 +72,7 @@
       var bottom = document.createElement('div');
       bottom.className = 'dw-ad-bottom';
       bottom.setAttribute('role', 'region');
-    bottom.setAttribute('aria-label', '광고');
+      bottom.setAttribute('aria-label', '광고');
       bottom.style.minHeight = bottomAd.h + 'px';
       footer.parentNode.insertBefore(bottom, footer);
       makeSlot(bottom, bottomAd, function () { bottom.remove(); });

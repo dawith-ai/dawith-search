@@ -59,6 +59,7 @@
     if (window.matchMedia('(min-width: 1280px)').matches) {
       var rail = document.createElement('div');
       rail.className = 'dw-ad-rail';
+      rail.setAttribute('role', 'region');
       rail.setAttribute('aria-label', '광고');
       document.body.appendChild(rail);
       document.body.classList.add('dw-has-ad-rail');
@@ -70,7 +71,8 @@
       var bottomAd = window.matchMedia('(min-width: 768px)').matches ? BOTTOM_DESKTOP : BOTTOM_MOBILE;
       var bottom = document.createElement('div');
       bottom.className = 'dw-ad-bottom';
-      bottom.setAttribute('aria-label', '광고');
+      bottom.setAttribute('role', 'region');
+    bottom.setAttribute('aria-label', '광고');
       bottom.style.minHeight = bottomAd.h + 'px';
       footer.parentNode.insertBefore(bottom, footer);
       makeSlot(bottom, bottomAd, function () { bottom.remove(); });

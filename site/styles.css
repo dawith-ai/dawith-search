@@ -171,12 +171,14 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .lede > * { min-width: 0; }
 .lede h1 { font-size: clamp(32px, 4vw, 44px); }
 .lede-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 12px; }
+.dl-older summary { min-height: 44px; padding: 10px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
 .practice { padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
 .practice h2 { margin: 0 0 4px; font-size: 18px; }
 .practice input { width: 100%; min-height: 52px; padding: 10px 14px; border: 2px solid var(--ink); border-radius: 6px; background: var(--panel); font-size: 18px; }
 .practice-tries { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .practice-tries button { min-height: 44px; padding: 6px 12px; border: 1px solid #cfc8b8; border-radius: 6px; background: var(--paper); font-family: var(--mono); font-size: 15px; cursor: pointer; }
 .practice-tries button:hover { border-color: var(--ink); }
+.practice-tries small { display: block; font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 13px; color: var(--muted); }
 .practice-count { margin: 8px 0 4px; color: var(--muted); font-size: 15px; }
 .practice ul { height: 288px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border-top: 1px solid var(--line); }
 .practice li { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); line-height: 1.4; }

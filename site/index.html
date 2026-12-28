@@ -31,7 +31,7 @@
         <div class="practice">
           <h2><label for="practice-input">설치 전에 검색해 보기</label></h2>
           <input id="practice-input" type="text" autocomplete="off" spellcheck="false" placeholder="예: ㅁㅇㅈㅊ 또는 보고서 2026" />
-          <div class="practice-tries" aria-label="예시 검색어"><button type="button" data-try="ㅁㅇㅈㅊ">ㅁㅇㅈㅊ</button><button type="button" data-try="보고서 2026">보고서 2026</button><button type="button" data-try="회의록 !초안">회의록 !초안</button><button type="button" data-try="ext:xlsx">ext:xlsx</button></div>
+          <div class="practice-tries" aria-label="예시 검색어"><button type="button" data-try="ㅁㅇㅈㅊ">ㅁㅇㅈㅊ <small>첫소리 글자만</small></button><button type="button" data-try="보고서 2026">보고서 2026 <small>두 말이 다 든 것</small></button><button type="button" data-try="회의록 !초안">회의록 !초안 <small>초안은 빼고</small></button><button type="button" data-try="ext:xlsx">ext:xlsx <small>엑셀 파일만</small></button></div>
           <p class="practice-count" id="practice-count" role="status">예시 파일로 연습합니다.</p>
           <ul id="practice-list" tabindex="0" aria-label="연습 검색 결과"></ul>
           <noscript><p class="practice-note">검색 연습은 자바스크립트를 켜야 동작합니다.</p></noscript>

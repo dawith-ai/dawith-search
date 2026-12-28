@@ -80,7 +80,24 @@
     });
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { search: search, FILES: FILES }; return; }
+  // 붙여 쓴 말은 앱도 찾지 못한다. 띄어 쓰면 나오는 이름이 있을 때만 어떻게 띄어 쓰는지 알려 준다.
+  function spaced(query, files) {
+    var tokens = query.trim().toLowerCase().split(/\s+/).filter(function (t) { return t && !/[:|!*?]|^-/.test(t); });
+    var list = files || FILES;
+    for (var t = 0; t < tokens.length; t++) {
+      for (var f = 0; f < list.length; f++) {
+        var name = list[f].name, at = [], joined = '';
+        for (var i = 0; i < name.length; i++) if (name[i] !== ' ') { at.push(i); joined += name[i].toLowerCase(); }
+        var p = joined.indexOf(tokens[t]);
+        if (p < 0) continue;
+        var part = name.slice(at[p], at[p + tokens[t].length - 1] + 1);
+        if (part.indexOf(' ') >= 0) return part;
+      }
+    }
+    return '';
+  }
+
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { search: search, spaced: spaced, FILES: FILES }; return; }
 
   var input = root.document.getElementById('practice-input');
   if (!input) return;
@@ -119,9 +136,12 @@
       li.appendChild(text); li.appendChild(time);
       list.appendChild(li);
     });
+    var hint = results.length ? '' : spaced(input.value);
     count.textContent = results.length
       ? '예시 파일 ' + FILES.length + '개 중 ' + results.length + '개'
-      : '맞는 파일이 없습니다. 검색어를 줄여 보세요.';
+      : hint
+        ? '맞는 파일이 없습니다. 붙여 쓴 말은 앱에서도 못 찾습니다. ‘' + hint + '’처럼 띄어 써 보세요.'
+        : '맞는 파일이 없습니다. 검색어를 줄여 보세요.';
   }
 
   input.addEventListener('input', render);

@@ -27,6 +27,7 @@
     '.dw-consent p{margin:0;flex:1 1 320px}',
     '.dw-consent a{color:#287354}',
     '.dw-consent-actions{display:flex;gap:8px;flex:0 0 auto}',
+    '.dw-consent .dw-more{display:none}',
     '.dw-consent button{padding:7px 14px;border-radius:8px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}',
     '.dw-consent .dw-reject{border:1px solid #cbd8ce;background:#fff;color:#4a5f52}',
     '.dw-consent .dw-accept{border:1px solid #1b5c43;background:#1b5c43;color:#fff}'
@@ -96,19 +97,22 @@
       '<p>이 사이트는 카카오 애드핏 광고를 싣고, 광고에 쿠키가 쓰일 수 있어요. ' +
       '<a href="./privacy.html#cookies">자세히 보기</a></p>' +
       '<div class="dw-consent-actions">' +
+      '<a class="dw-more" href="./privacy.html#cookies">자세히 보기</a>' + // 휴대폰에서만 보인다(위의 글 속 링크는 숨김)
       '<button type="button" class="dw-reject">광고 쿠키 거부</button>' +
       '<button type="button" class="dw-accept">확인했어요</button></div>';
+    function close() { banner.remove(); document.body.classList.remove('dw-has-consent'); }
     banner.querySelector('.dw-reject').addEventListener('click', function () {
       saveConsent('rejected');
       mounted.forEach(function (remove) { remove(); });
       mounted = [];
-      banner.remove();
+      close();
     });
     banner.querySelector('.dw-accept').addEventListener('click', function () {
       saveConsent('accepted');
-      banner.remove();
+      close();
     });
     document.body.appendChild(banner);
+    document.body.classList.add('dw-has-consent'); // 휴대폰에서 맨 아래 링크가 안내에 덮이지 않게 여백을 둔다
   }
 
   function init() {

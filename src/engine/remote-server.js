@@ -260,6 +260,11 @@ class RemoteServer {
       return (bytes / Math.pow(k, i)).toFixed(1) + ' ' + sizes[i];
     }
 
+    // 파일 이름·경로에는 < > 같은 글자가 들어갈 수 있어 글자 그대로 보이게 바꿉니다.
+    function esc(text) {
+      return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    }
+
     async function doSearch() {
       const q = (currentFilter ? currentFilter + ' ' : '') + input.value.trim();
       statsDiv.textContent = '검색 중...';
@@ -272,8 +277,8 @@ class RemoteServer {
           const fullPath = item.path + (item.path.endsWith('\\\\') ? '' : '\\\\') + item.name;
           const isMedia = ['png','jpg','jpeg','webp','gif','mp4','webm','mp3'].includes(item.ext);
           return '<div class="item">' +
-            '<div class="item-name">' + (item.isDir ? '📁 ' : '📄 ') + item.name + '</div>' +
-            '<div class="item-path">' + item.path + '</div>' +
+            '<div class="item-name">' + (item.isDir ? '📁 ' : '📄 ') + esc(item.name) + '</div>' +
+            '<div class="item-path">' + esc(item.path) + '</div>' +
             '<div class="item-meta">' +
               '<span>' + (item.isDir ? '폴더' : formatBytes(item.size)) + '</span>' +
               '<div class="actions">' +

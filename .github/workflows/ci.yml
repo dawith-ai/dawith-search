@@ -120,7 +120,8 @@ jobs:
 
   package-tauri:
     name: Package Tauri (${{ matrix.os }})
-    needs: [changes, verify]
+    # verify 를 기다리지 않는다: Mac 러너 자리가 없으면 Windows·Linux 시험까지 건너뛰어졌다
+    needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ${{ matrix.os }}
     strategy:

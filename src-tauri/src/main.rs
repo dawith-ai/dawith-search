@@ -2629,7 +2629,7 @@ const LATEST_RELEASE_API: &str = "https://api.github.com/repos/dawith-ai/dawith-
 // install pretend to be older or target a pre-release, so the full
 // download → verify → install → relaunch path can be exercised before release.
 fn current_app_version() -> String {
-    std::env::var("DAWITH_UPDATE_CURRENT_VERSION").unwrap_or_else(|_| env!("CARGO_PKG_VERSION").to_string())
+    std::env::var("DAWITH_UPDATE_CURRENT_VERSION").unwrap_or_else(|_| env!("DAWITH_APP_VERSION").to_string())
 }
 
 fn version_parts(version: &str) -> Vec<u64> {

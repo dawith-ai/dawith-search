@@ -60,7 +60,7 @@ h1 em { color: var(--amber); font-style: normal; }
 .syntax-row { display: flex; justify-content: space-between; gap: 18px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
 .syntax-row:nth-child(odd) { border-right: 1px solid var(--line); }
 .syntax-row span { color: var(--muted); font-size: 12px; text-align: right; }
-.example-callout { display: flex; gap: 15px; margin-top: 24px; padding: 18px 20px; border-left: 2px solid var(--amber); background: rgba(245,178,77,.07); }
+.example-callout { display: flex; gap: 15px; margin-top: 24px; padding: 18px 20px; border: 1px solid var(--amber); background: rgba(245,178,77,.07); }
 .callout-icon { color: var(--amber); font-size: 20px; }
 .example-callout p { margin-top: 4px; color: var(--muted); font-size: 12px; }
 

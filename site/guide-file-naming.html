@@ -51,15 +51,15 @@
 <h2>기본 틀: 날짜_사업명_문서종류_버전</h2>
 <p>가장 많이 쓰이고 검색과도 잘 맞는 순서입니다.</p>
 <ul>
-  <li><code>20261130_경로식당_운영계획서_v1.hwp</code></li>
-  <li><code>20261130_경로식당_운영계획서_v2.hwp</code></li>
-  <li><code>20261205_경로식당_결과보고서_결재본.pdf</code></li>
+  <li><code><span data-year>2026</span>1130_경로식당_운영계획서_v1.hwp</code></li>
+  <li><code><span data-year>2026</span>1130_경로식당_운영계획서_v2.hwp</code></li>
+  <li><code><span data-year>2026</span>1205_경로식당_결과보고서_결재본.pdf</code></li>
 </ul>
 <p>각 칸을 밑줄(_)로 나누면 눈으로 읽기도 쉽고, Dawith Search에서 <code>경로식당 결과보고서</code>처럼 칸의 단어만 띄어 써도 바로 걸립니다.</p>
 
 <h2>날짜는 맨 앞에, 여덟 자리로</h2>
-<p>'11월30일', '26.11.30', '2026-11-30'이 섞여 있으면 정렬도 엉키고 검색도 어려워집니다. <code>20261130</code>처럼 연·월·일을 여덟 자리로 붙여 쓰면 탐색기에서 이름순으로 정렬했을 때 저절로 날짜순이 됩니다.</p>
-<p>검색에서는 앞자리만 넣어 기간을 묶을 수 있습니다. <code>202611 운영위원회</code>는 11월 운영위원회 문서, <code>2026 운영위원회</code>는 올해 것 전부입니다.</p>
+<p>'11월30일', '11/30', '<span data-year>2026</span>-11-30'이 섞여 있으면 정렬도 엉키고 검색도 어려워집니다. <code><span data-year>2026</span>1130</code>처럼 연·월·일을 여덟 자리로 붙여 쓰면 탐색기에서 이름순으로 정렬했을 때 저절로 날짜순이 됩니다.</p>
+<p>검색에서는 앞자리만 넣어 기간을 묶을 수 있습니다. <code><span data-year>2026</span>11 운영위원회</code>는 11월 운영위원회 문서, <code><span data-year>2026</span> 운영위원회</code>는 올해 것 전부입니다.</p>
 <p>날짜는 '문서를 만든 날'보다 '그 일이 있었던 날(회의일·행사일·제출일)'로 정하는 편이 나중에 찾기 쉽습니다. 최근에 고친 파일은 이름에 날짜가 없어도 <code>dm:</code> 조건으로 따로 거를 수 있기 때문입니다.</p>
 
 <h2>사업명은 '공식 이름' 하나로 통일</h2>
@@ -75,7 +75,7 @@
 
 <h2>이름에 넣지 말아야 할 것</h2>
 <ul>
-  <li><b>이용자 실명·주민등록번호·연락처.</b> 파일 이름은 메일 첨부, 공유폴더 목록, 메신저 미리보기 등 생각보다 많은 곳에 그대로 드러납니다. 사례 파일이라면 실명 대신 기관 내부 사례번호(예: <code>사례2026-031</code>)를 쓰세요. 자세한 습관은 <a href="./guide-privacy-files.html">개인정보 파일 관리 습관</a>에 정리했습니다.</li>
+  <li><b>이용자 실명·주민등록번호·연락처.</b> 파일 이름은 메일 첨부, 공유폴더 목록, 메신저 미리보기 등 생각보다 많은 곳에 그대로 드러납니다. 사례 파일이라면 실명 대신 기관 내부 사례번호(예: <code>사례<span data-year>2026</span>-031</code>)를 쓰세요. 자세한 습관은 <a href="./guide-privacy-files.html">개인정보 파일 관리 습관</a>에 정리했습니다.</li>
   <li><b>특수문자.</b> <code>\ / : * ? " &lt; &gt; |</code>는 Windows 파일 이름에 쓸 수 없고, 괄호나 마침표가 많으면 읽기 어렵습니다.</li>
   <li><b>너무 긴 이름.</b> 공유폴더 깊은 곳에 긴 이름이 겹치면 경로가 길어져 열리지 않는 경우가 있습니다. 한 칸에 한두 단어면 충분합니다.</li>
 </ul>
@@ -100,5 +100,6 @@
     </main>
 
     <footer class="site-footer"><nav class="foot-links" aria-label="바닥글 메뉴"><a href="./download.html">다운로드</a><a href="./help.html">도움말</a><a href="./faq.html">자주 묻는 질문</a><a href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a><a href="https://github.com/dawith-ai/dawith-search">GitHub 오픈소스</a><a href="./opensource.html#license">라이선스</a><a href="./privacy.html">개인정보처리방침</a><a href="./terms.html">이용약관</a><a href="./privacy.html#data">데이터 처리 안내</a><a href="./privacy.html#overseas">해외 서버 안내</a><a href="./privacy.html#cookies">광고·쿠키 안내</a></nav><p><span class="footer-brand">Dawith Search</span> · 검색한 파일은 이 PC 밖으로 나가지 않습니다. © 2026 Dawith AI · MIT License</p><p><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다. 한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span></p><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
+    <script src="./year.js"></script>
   </body>
 </html>

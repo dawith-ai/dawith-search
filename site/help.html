@@ -84,7 +84,7 @@
           <table class="doc-table">
             <thead><tr><th scope="col">문법</th><th scope="col">예시</th><th scope="col">뜻</th></tr></thead>
             <tbody>
-              <tr><td>공백 (AND)</td><td><code>보고서 2026</code></td><td>‘보고서’와 ‘2026’이 모두 들어간 항목</td></tr>
+              <tr><td>공백 (AND)</td><td><code>보고서 <span data-year>2026</span></code></td><td>‘보고서’와 ‘<span data-year>2026</span>’이 모두 들어간 항목</td></tr>
               <tr><td><code>|</code> (OR)</td><td><code>jpg|png</code></td><td>둘 중 하나라도 들어간 항목</td></tr>
               <tr><td><code>!</code> 또는 <code>-</code> (NOT)</td><td><code>계획서 !초안</code></td><td>‘계획서’는 포함, ‘초안’은 제외</td></tr>
               <tr><td><code>ext:</code></td><td><code>ext:hwp,pdf</code></td><td>확장자로 제한 (쉼표나 세미콜론으로 여러 개)</td></tr>
@@ -271,5 +271,6 @@
     </main>
 
     <footer class="site-footer"><nav class="foot-links" aria-label="바닥글 메뉴"><a href="./download.html">다운로드</a><a href="./help.html">도움말</a><a href="./faq.html">자주 묻는 질문</a><a href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a><a href="https://github.com/dawith-ai/dawith-search">GitHub 오픈소스</a><a href="./opensource.html#license">라이선스</a><a href="./privacy.html">개인정보처리방침</a><a href="./terms.html">이용약관</a><a href="./privacy.html#data">데이터 처리 안내</a><a href="./privacy.html#overseas">해외 서버 안내</a><a href="./privacy.html#cookies">광고·쿠키 안내</a></nav><p><span class="footer-brand">Dawith Search</span> · 검색한 파일은 이 PC 밖으로 나가지 않습니다. © 2026 Dawith AI · MIT License</p><p><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다. 한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span></p><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
+    <script src="./year.js"></script>
   </body>
 </html>

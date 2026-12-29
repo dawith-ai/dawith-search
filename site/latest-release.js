@@ -1,20 +1,25 @@
 /*
- * Fills elements marked with data-latest="..." from the latest GitHub release,
+ * Fills elements marked with data-latest="..." from the GitHub releases,
  * so a new release shows up here without editing the site.
  * The static HTML holds fallback values; on any failure nothing changes.
  *
- * Keys: version (1.3.3), tag (v1.3.3), date (2026년 11월 10일), release-url (href),
- *       win-url (href), win-name, win-size-kb, win-sha256,
- *       mac-url (href), mac-name, mac-version, mac-size-kb, mac-size-mb, mac-sha256,
- *       mac-pending (hidden when the latest release ships a DMG), mac-status,
- *       linux-deb-url, linux-rpm-url, linux-appimage-url (href), Linux names/sizes/sha256/version.
+ * Windows and Mac are released separately, each with its own version:
+ *   v1.3.35      Windows and Linux
+ *   mac-v1.3.35  Mac (up to v1.3.34 the DMG was attached to the v release)
+ *
+ * Keys: version, tag, date, release-url (href)               Windows
+ *       win-url (href), win-name, win-size-kb, win-sha256
+ *       mac-version, mac-date, mac-release-url (href), mac-url (href), mac-name,
+ *       mac-size-kb, mac-size-mb, mac-sha256, mac-status, mac-pending (hidden once a DMG is out)
+ *       linux-version, linux-deb-url, linux-rpm-url, linux-appimage-url (href),
+ *       Linux names, sizes and sha256
  */
 (function () {
   'use strict';
 
-  var API = 'https://api.github.com/repos/dawith-ai/dawith-search/releases/latest';
+  var API = 'https://api.github.com/repos/dawith-ai/dawith-search/releases?per_page=40';
   var DOWNLOAD_PREFIX = 'https://github.com/dawith-ai/dawith-search/releases/';
-  var CACHE_KEY = 'dawith-latest-release:v2';
+  var CACHE_KEY = 'dawith-latest-release:v3';
   var CACHE_MS = 10 * 60 * 1000;
   // Electron publishes the lightweight NSIS web installer. Keep the legacy
   // Tauri filename for older releases so the guide works across both formats.
@@ -48,7 +53,7 @@
   function pickRelease(data) {
     if (!data || typeof data.tag_name !== 'string') return null;
     var tag = data.tag_name;
-    if (!/^v?\d+(\.\d+)+$/.test(tag)) return null;
+    if (data.draft || data.prerelease || !/^(?:mac-)?v?\d+(\.\d+)+$/.test(tag)) return null;
     function pickAsset(test) {
       var assets = Array.isArray(data.assets) ? data.assets : [];
       for (var i = 0; i < assets.length; i++) {
@@ -63,7 +68,8 @@
     var htmlUrl = typeof data.html_url === 'string' && data.html_url.indexOf(DOWNLOAD_PREFIX) === 0 ? data.html_url : '';
     return {
       tag: tag,
-      version: tag.replace(/^v/, ''),
+      version: tag.replace(/^(?:mac-)?v/, ''),
+      macOnly: /^mac-/.test(tag),
       publishedAt: typeof data.published_at === 'string' ? data.published_at : '',
       htmlUrl: htmlUrl,
       win: pickAsset(WIN_SETUP),
@@ -72,6 +78,33 @@
       rpm: pickAsset(LINUX_RPM),
       appimage: pickAsset(LINUX_APPIMAGE)
     };
+  }
+
+  function newer(a, b) {
+    var x = a.version.split('.').map(Number);
+    var y = b.version.split('.').map(Number);
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    }
+    return false;
+  }
+
+  // The newest Windows release and the newest Mac release, each with its own version.
+  function pickLatest(list) {
+    var win = null;
+    var mac = null;
+    (Array.isArray(list) ? list : []).forEach(function (data) {
+      var release = pickRelease(data);
+      if (!release) return;
+      if (release.win && !release.macOnly && (!win || newer(release, win))) win = release;
+      if (release.mac && (!mac || newer(release, mac) || (release.macOnly && !mac.macOnly && !newer(mac, release)))) mac = release;
+    });
+    if (!win) return null;
+    win.mac = mac && mac.mac;
+    win.macVersion = mac ? mac.version : '';
+    win.macPublishedAt = mac ? mac.publishedAt : '';
+    win.macHtmlUrl = mac ? mac.htmlUrl : '';
+    return win;
   }
 
   function formatDate(iso) {
@@ -97,7 +130,7 @@
   function apply(release) {
     var win = release.win;
     var mac = release.mac;
-    var dmgVersion = mac ? ((mac.name.match(/\d+(\.\d+)+/) || [release.version])[0]) : '';
+    var dmgVersion = release.macVersion;
     var values = {
       version: release.version,
       tag: release.tag,
@@ -107,6 +140,7 @@
       'win-sha256': win && win.sha256,
       'mac-name': mac && mac.name,
       'mac-version': dmgVersion,
+      'mac-date': formatDate(release.macPublishedAt),
       'mac-size-kb': mac && mac.size ? kb(mac.size) : '',
       'mac-size-mb': mac && mac.size ? mb(mac.size) : '',
       'mac-sha256': mac && mac.sha256,
@@ -127,7 +161,8 @@
       'linux-deb-url': release.deb && release.deb.url,
       'linux-rpm-url': release.rpm && release.rpm.url,
       'linux-appimage-url': release.appimage && release.appimage.url,
-      'release-url': release.htmlUrl
+      'release-url': release.htmlUrl,
+      'mac-release-url': release.macHtmlUrl
     };
 
     function updateLink(el, url) {
@@ -179,8 +214,8 @@
         return res.json();
       })
       .then(function (data) {
-        var release = pickRelease(data);
-        if (!release || !release.win) return;
+        var release = pickLatest(data);
+        if (!release) return;
         writeCache(release);
         apply(release);
       })
@@ -190,6 +225,10 @@
       });
   }
 
+  if (typeof module !== 'undefined') {
+    module.exports = { pickLatest: pickLatest };
+    return;
+  }
   try {
     run();
   } catch (e) {}

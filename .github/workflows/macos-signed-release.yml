@@ -1,12 +1,16 @@
 name: macOS release
 
+# Mac has its own version and its own releases, tagged mac-v1.3.35. They are
+# never marked "latest": the Windows app asks GitHub for the latest release, so
+# a Mac release there would hide Windows updates.
+
 on:
   release:
     types: [published]
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to build and upload (for example v1.3.22)
+        description: Release tag to build and upload (for example mac-v1.3.35)
         required: true
         type: string
 
@@ -16,6 +20,7 @@ permissions:
 jobs:
   macos:
     name: Build and upload macOS DMG
+    if: startsWith(github.event.release.tag_name || inputs.tag, 'mac-v')
     # GitHub no longer accepts macos-14 ("configuration not supported"), so
     # every release job was cancelled at once. Use the current image.
     runs-on: macos-latest
@@ -26,6 +31,20 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
+
+      - name: Check the tag against the app version
+        shell: bash
+        run: |
+          expected=$(node -p "require('./src-tauri/tauri.macos.conf.json').version")
+          if [ "${TAG#mac-v}" != "$expected" ]; then
+            echo "Tag $TAG does not match version $expected in tauri.macos.conf.json." >&2
+            exit 1
+          fi
+
+      - name: Keep the Windows release as the latest one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$TAG" --latest=false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -67,8 +86,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           dmg=$(find src-tauri/target -type f -name '*.dmg' -print -quit)
-          version="${TAG#v}"
-          legacy_name="$(dirname "$dmg")/Dawith.Search-${version}-universal.dmg"
-          cp "$dmg" "$legacy_name"
-          # Keep both the Tauri filename and the updater-compatible legacy alias.
-          gh release upload "$TAG" "$dmg" "$legacy_name" --clobber
+          gh release upload "$TAG" "$dmg" --clobber

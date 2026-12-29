@@ -55,6 +55,11 @@ mark { padding: 0 1px; border-radius: 2px; background: var(--mark); color: inher
 .dl-section > p, .dl-section > ul, .dl-section > h3 { max-width: 760px; }
 .dl-notes, .dl-changes { padding-left: 20px; }
 .dl-changes { color: var(--muted); }
+.os-changes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 40px; }
+.os-filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 4px; }
+.os-filter[hidden] { display: none; }
+.os-filter .btn { min-height: 44px; padding: 0 16px; background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.os-filter .btn[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
 .dl-changes strong { margin-right: 6px; color: var(--ink); font-variant-numeric: tabular-nums; }
 .dl-table-note { color: var(--muted); font-size: 16px; }
 .dl-links { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 18px; }
@@ -129,7 +134,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .mac-open-row .mac-button { outline: 3px solid var(--accent); }
 .mac-settings-path { color: var(--muted); font-size: 12px; }
 .mac-confirm-actions { display: flex; justify-content: center; gap: 8px; }
-.mac-safety-note { padding: 14px 16px; border-left: 4px solid var(--accent); background: var(--panel); }
+.mac-safety-note { padding: 14px 16px; border: 1px solid var(--accent); background: var(--panel); }
 
 /* 도움말 · 자주 묻는 질문 */
 .doc-toc ul, .doc-index ul { columns: 2 280px; column-gap: 32px; margin: 8px 0; padding: 0; list-style: none; }
@@ -141,8 +146,8 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .doc-index-group h2, .doc-index-group h3 { margin: 24px 0 4px; font-size: 17px; }
 .doc-group { max-width: 760px; margin-top: 48px; padding-top: 24px; border-top: 2px solid var(--ink); }
 .doc-qa { padding: 4px 0 12px; border-bottom: 1px solid var(--line); }
-.doc-callout { max-width: 760px; padding: 14px 16px; border-left: 4px solid var(--accent); background: var(--panel); }
-.doc-callout.warn { border-left-color: #b3261e; }
+.doc-callout { max-width: 760px; padding: 14px 16px; border: 1px solid var(--accent); background: var(--panel); }
+.doc-callout.warn { border-color: #b3261e; }
 .doc-top a, .doc-top, .doc-more { font-size: 15px; }
 
 /* 안내 글 · 업데이트 */
@@ -157,7 +162,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .ct-side-card h2, .ct-side-card h3, .ct-panel h2 { margin-top: 18px; font-size: 20px; }
 .ct-steps { padding-left: 20px; }
 .ct-actions, .ct-links { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 16px; }
-.ct-warn { padding: 12px 14px; border-left: 4px solid #b3261e; background: var(--panel); }
+.ct-warn { padding: 12px 14px; border: 1px solid #b3261e; background: var(--panel); }
 
 /* 오픈소스 */
 .oss-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; }

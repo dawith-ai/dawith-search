@@ -81,7 +81,21 @@ npm run build:mac
 npm run build:win
 ```
 
-현재 릴리스: [v1.3.34](https://github.com/dawith-ai/dawith-search/releases/tag/v1.3.34)
+### 배포: Windows 와 Mac 은 따로 (대표 결정, 2026-12-30)
+
+버전·릴리스·업데이트 소식을 섞지 않는다. 한쪽만 고쳤으면 그쪽만 낸다.
+
+| | Windows (Linux 포함) | Mac |
+|---|---|---|
+| 버전 적는 곳 | `src-tauri/tauri.conf.json`, `Cargo.toml`, `package.json` | `src-tauri/tauri.macos.conf.json` |
+| 태그 | `v1.3.35` | `mac-v1.3.35` |
+| 작업 | `windows-release.yml`, `linux-release.yml` | `macos-signed-release.yml` |
+| 만들기 | `gh release create v1.3.35 --latest` | `gh release create mac-v1.3.35 --latest=false` |
+
+- Mac 릴리스를 **latest 로 두지 말 것.** 이미 설치된 Windows 앱은 GitHub 의 latest 릴리스에서 새 버전을 찾는다.
+- 태그와 위 파일의 버전이 다르면 작업이 멈춘다.
+- 안내 사이트(`site/latest-release.js`)는 두 쪽의 새 버전을 따로 찾는다. `updates.html` 에도 `data-os` 를 나눠 적는다.
+- 현재 릴리스: 1.3.34 까지는 [한 릴리스](https://github.com/dawith-ai/dawith-search/releases/tag/v1.3.34)에 함께 있다.
 
 ### macOS 배포 방식
 

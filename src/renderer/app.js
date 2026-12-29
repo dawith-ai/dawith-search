@@ -2,6 +2,9 @@
  * Dawith Search - Renderer Application
  */
 
+// 도움말 예시의 연도는 올해로 보인다
+document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = String(new Date().getFullYear()); });
+
 // State
 let searchResults = [];
 let searchRequestId = 0;

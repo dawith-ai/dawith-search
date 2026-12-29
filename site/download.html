@@ -23,21 +23,21 @@
     <main class="dl-main">
       <span id="content"></span>
       <section class="dl-hero">
-        <h1>Dawith Search <span data-latest="version">1.3.34</span> 다운로드</h1>
+        <h1>Dawith Search 다운로드</h1>
         <div class="phone-note" id="phone-note" hidden><p><b>지금 휴대폰·태블릿으로 보고 계십니다.</b> 설치 파일은 컴퓨터용입니다. 주소를 복사해 두었다가 컴퓨터에서 여세요.</p><button type="button" class="btn" data-copy="https://dawith-search-guide.vercel.app/download">이 페이지 주소 복사</button> <span role="status" class="copy-state"></span></div>
-        <p class="dl-lead"><span data-latest="date">2026년 12월 25일</span> 배포. Windows·macOS·Linux 설치 파일을 제공합니다. Mac 파일은 Apple 유료 개발자 서명 없이 배포하므로, 처음 한 번만 아래의 열기 안내를 따라 주세요.</p>
+        <p class="dl-lead">Windows와 Mac은 버전과 배포일이 서로 다를 수 있습니다. 쓰는 컴퓨터 것만 받으세요. Mac 파일은 Apple 유료 개발자 서명 없이 배포하므로, 처음 한 번만 아래의 열기 안내를 따라 주세요.</p>
         <p class="beta-note"><strong>오픈베타</strong> Mac에서 처음 열 때 한 번 안내가 나타납니다. 다운로드한 공식 파일을 여는 순서는 <a href="#macos-open">그림과 순서로 보기</a>에 적었습니다.</p>
 
         <div class="dl-blocks">
           <article class="dl-block" data-os="windows">
-            <div class="card-topline"><span class="version-chip">v<span data-latest="version">1.3.34</span> · x64</span></div>
+            <div class="card-topline"><span class="version-chip">Windows <span data-latest="version">1.3.34</span> · <span data-latest="date">2026년 12월 26일</span></span></div>
             <h2>Windows</h2>
             <a class="card-button dl-primary" data-latest="win-url" href="https://github.com/dawith-ai/dawith-search/releases/download/v1.3.34/Dawith-Search_1.3.34_x64-setup.exe" rel="noreferrer">Windows 64비트 설치파일 <span>↓</span></a>
             <a class="dl-ss-hint" href="#smartscreen">설치할 때 파란 경고 창이 뜨면 → <b>추가 정보 → 실행</b></a>
             <small><span data-latest="win-name">Dawith-Search_1.3.34_x64-setup.exe</span> · <span data-latest="win-size-kb">5,536 KB</span> · Windows 10/11 x64</small>
           </article>
           <article class="dl-block" data-os="mac" id="macos">
-            <div class="card-topline"><span class="version-chip" data-latest="mac-status">v1.3.34 · Universal</span></div>
+            <div class="card-topline"><span class="version-chip">Mac <span data-latest="mac-version">1.3.34</span> · <span data-latest="mac-date">2026년 12월 26일</span></span></div>
             <h2>macOS</h2>
             <a class="card-button dl-primary" data-latest="mac-url" href="https://github.com/dawith-ai/dawith-search/releases/download/v1.3.34/Dawith.Search_1.3.34_universal.dmg" rel="noreferrer">Mac 설치 파일 받기 <span>↓</span></a>
             <p class="dl-pending" data-latest="mac-pending" aria-live="polite" hidden></p>
@@ -52,7 +52,8 @@
         </div>
 
         <nav class="dl-links" aria-label="관련 링크">
-          <a data-latest="release-url" href="https://github.com/dawith-ai/dawith-search/releases/tag/v1.3.34" target="_blank" rel="noreferrer">새 기능</a><i>·</i>
+          <a data-latest="release-url" href="https://github.com/dawith-ai/dawith-search/releases/tag/v1.3.34" target="_blank" rel="noreferrer">Windows 새 기능</a><i>·</i>
+          <a data-latest="mac-release-url" href="https://github.com/dawith-ai/dawith-search/releases/tag/v1.3.34" target="_blank" rel="noreferrer">Mac 새 기능</a><i>·</i>
           <a href="https://github.com/dawith-ai/dawith-search/releases" target="_blank" rel="noreferrer">변경 이력</a><i>·</i>
           <a href="https://github.com/dawith-ai/dawith-search/releases" target="_blank" rel="noreferrer">구버전</a><i>·</i>
           <a href="./opensource.html#license">라이선스</a><i>·</i>
@@ -122,11 +123,24 @@
 
       <section class="dl-section" id="whats-new">
         <h2>최근 달라진 점</h2>
-        <ul class="dl-changes">
-          <li><strong>1.3.34</strong> 맥에서 만든 파일처럼 한글이 풀어쓴 형태로 저장된 이름도 검색됩니다. Mac에서 <code>test?.txt</code>처럼 <code>?</code>를 쓰면 결과가 나오지 않던 문제도 고쳤습니다.</li>
-          <li><strong>1.3.33</strong> Windows·Linux에서 <code>*.xlsx</code>, <code>test?.txt</code>처럼 와일드카드(* ?)를 쓰면 결과가 0개이던 문제를 고쳤습니다. <code>size:empty</code>로 빈 파일도 찾을 수 있습니다.</li>
-          <li><strong>1.3.32</strong> Mac에서도 초성(ㅂㄱㅅ), 제외(!), 또는(|), ext:·size:·dm: 조건으로 찾을 수 있습니다. Mac에서 한글 이름 파일 일부가 결과에서 빠지던 문제도 고쳤습니다. Windows·Linux에서는 초성을 다른 조건과 섞어 쓸 수 있습니다.</li>
-        </ul>
+        <div class="os-changes">
+          <div>
+            <h3>Windows</h3>
+            <ul class="dl-changes">
+              <li><strong>1.3.34</strong> 맥에서 만든 파일처럼 한글이 풀어쓴 형태로 저장된 이름도 검색됩니다.</li>
+              <li><strong>1.3.33</strong> <code>*.xlsx</code>, <code>test?.txt</code>처럼 와일드카드(* ?)를 쓰면 결과가 0개이던 문제를 고쳤습니다. <code>size:empty</code>로 빈 파일도 찾을 수 있습니다.</li>
+              <li><strong>1.3.32</strong> 초성을 다른 조건과 섞어 쓸 수 있습니다.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Mac</h3>
+            <ul class="dl-changes">
+              <li><strong>1.3.34</strong> <code>test?.txt</code>처럼 <code>?</code>를 쓰면 결과가 나오지 않던 문제를 고쳤습니다.</li>
+              <li><strong>1.3.32</strong> 초성(ㅂㄱㅅ), 제외(!), 또는(|), ext:·size:·dm: 조건으로 찾을 수 있습니다. 한글 이름 파일 일부가 결과에서 빠지던 문제도 고쳤습니다.</li>
+              <li><strong>1.3.31</strong> 파일 정보 접근이 막히면 검색 결과가 통째로 빠지던 문제를 고쳤습니다.</li>
+            </ul>
+          </div>
+        </div>
         <details class="dl-older">
           <summary>1.3.31 이전 수정 내역 보기</summary>
           <ul class="dl-changes">

@@ -26,12 +26,12 @@
           <h1>파일 이름이 가물가물해도 몇 글자면 찾습니다</h1>
           <p class="dl-lead">내 컴퓨터와 공유폴더의 문서를 찾는 무료 프로그램입니다. 검색어와 파일 목록은 컴퓨터 밖으로 나가지 않습니다.</p>
           <div class="lede-actions"><a class="btn" id="os-download" href="#install">내 컴퓨터에 맞는 파일 받기</a><a class="btn btn-line" href="./download.html#first-search">설치부터 첫 검색까지</a></div>
-          <p class="beta-note">최신 버전 <span data-latest="tag">v1.3.34</span> · 오픈베타 · Windows·macOS·Linux</p>
+          <p class="beta-note">Windows <span data-latest="tag">v1.3.34</span> · Mac v<span data-latest="mac-version">1.3.34</span> · 오픈베타</p>
         </div>
         <div class="practice">
           <h2><label for="practice-input">설치 전에 검색해 보기</label></h2>
-          <input id="practice-input" type="text" autocomplete="off" spellcheck="false" placeholder="예: ㅁㅇㅈㅊ 또는 보고서 2026" />
-          <div class="practice-tries" aria-label="예시 검색어"><button type="button" data-try="ㅁㅇㅈㅊ">ㅁㅇㅈㅊ <small>첫소리 글자만</small></button><button type="button" data-try="보고서 2026">보고서 2026 <small>두 말이 다 든 것</small></button><button type="button" data-try="회의록 !초안">회의록 !초안 <small>초안은 빼고</small></button><button type="button" data-try="ext:xlsx">ext:xlsx <small>엑셀 파일만</small></button></div>
+          <input id="practice-input" type="text" autocomplete="off" spellcheck="false" placeholder="예: ㅁㅇㅈㅊ 또는 보고서 2026" data-year-attr="placeholder" />
+          <div class="practice-tries" aria-label="예시 검색어"><button type="button" data-try="ㅁㅇㅈㅊ">ㅁㅇㅈㅊ <small>첫소리 글자만</small></button><button type="button" data-try="보고서 2026" data-year-attr="data-try">보고서 <span data-year>2026</span> <small>두 말이 다 든 것</small></button><button type="button" data-try="회의록 !초안">회의록 !초안 <small>초안은 빼고</small></button><button type="button" data-try="ext:xlsx">ext:xlsx <small>엑셀 파일만</small></button></div>
           <p class="practice-count" id="practice-count" role="status">예시 파일로 연습합니다.</p>
           <ul id="practice-list" tabindex="0" aria-label="연습 검색 결과"></ul>
           <noscript><p class="practice-note">검색 연습은 자바스크립트를 켜야 동작합니다.</p></noscript>
@@ -92,12 +92,12 @@
         <div aria-label="최근 업데이트">
           <h2>최근 업데이트</h2>
           <ul>
-            <li><time datetime="2026-12-26">2026.12.26</time><span>v1.3.34 · 맥에서 만든 한글 이름 파일 검색, Mac ? 검색 수정</span></li>
-            <li><time datetime="2026-12-25">2026.12.25</time><span>v1.3.33 · Windows·Linux 와일드카드(*.xlsx) 검색 수정</span></li>
-            <li><time datetime="2026-12-25">2026.12.25</time><span>v1.3.32 · Mac에서도 초성·제외·확장자·크기·날짜 조건 검색</span></li>
-            <li><time datetime="2026-12-08">2026.12.08</time><span>v1.3.31 · Mac에서 파일 정보를 못 읽어도 결과가 사라지지 않게 수정</span></li>
-            <li><time datetime="2026-12-06">2026.12.06</time><span>v1.3.30 · Mac 중복 검사와 루트 폴더 검색 수정</span></li>
-            <li><time datetime="2026-12-03">2026.12.03</time><span>v1.3.29 · 이름 일치와 최근 수정일을 함께 보고 정렬</span></li>
+            <li><time datetime="2026-12-26">2026.12.26</time><span>Windows·Mac 1.3.34 · 맥에서 만든 한글 이름 파일 검색</span></li>
+            <li><time datetime="2026-12-25">2026.12.25</time><span>Windows 1.3.33 · 와일드카드(*.xlsx) 검색 수정</span></li>
+            <li><time datetime="2026-12-25">2026.12.25</time><span>Mac 1.3.32 · 초성·제외·확장자·크기·날짜 조건 검색</span></li>
+            <li><time datetime="2026-12-08">2026.12.08</time><span>Mac 1.3.31 · 파일 정보를 못 읽어도 결과가 사라지지 않게 수정</span></li>
+            <li><time datetime="2026-12-06">2026.12.06</time><span>Mac 1.3.30 · 중복 검사와 루트 폴더 검색 수정</span></li>
+            <li><time datetime="2026-12-03">2026.12.03</time><span>Windows·Mac 1.3.29 · 이름 일치와 최근 수정일을 함께 보고 정렬</span></li>
           </ul>
           <a href="./updates.html">업데이트 소식 전체</a>
         </div>
@@ -119,6 +119,7 @@
       </section>
     </main>
     <footer class="site-footer"><nav class="foot-links" aria-label="바닥글 메뉴"><a href="./download.html">다운로드</a><a href="./help.html">도움말</a><a href="./faq.html">자주 묻는 질문</a><a href="./guides.html">활용 가이드</a><a href="./updates.html">업데이트 소식</a><a href="./contact.html">문의</a><a href="https://github.com/dawith-ai/dawith-search">GitHub 오픈소스</a><a href="./opensource.html#license">라이선스</a><a href="./privacy.html">개인정보처리방침</a><a href="./terms.html">이용약관</a><a href="./privacy.html#data">데이터 처리 안내</a><a href="./privacy.html#overseas">해외 서버 안내</a><a href="./privacy.html#cookies">광고·쿠키 안내</a></nav><p><span class="footer-brand">Dawith Search</span> · 검색한 파일은 이 PC 밖으로 나가지 않습니다. © 2026 Dawith AI · MIT License</p><p><span class="footer-credit"><span class="credit-line">만든이 <a href="https://welfare-hub.site/" target="_blank" rel="noreferrer"><b>Dawith AI</b></a> · Dawith Search는 오픈소스 <a href="https://github.com/tauri-apps/tauri" target="_blank" rel="noreferrer">Tauri</a>(MIT·Apache-2.0)와 <a href="https://github.com/rayon-rs/rayon" target="_blank" rel="noreferrer">rayon</a>(MIT·Apache-2.0)을 바탕으로 만들었습니다. 한글 본문 읽기는 <a href="https://github.com/openhwp/openhwp" target="_blank" rel="noreferrer">OpenHWP</a>(MIT)를 쓰고, 검색 문법은 <a href="https://www.voidtools.com/ko-kr/" target="_blank" rel="noreferrer">Everything</a>을 참고했습니다.</span></span></p><a class="signature-badge" href="https://dawith-link.vercel.app/Dawith_ai" target="_blank" rel="noreferrer" aria-label="Created by Dawith AI, Dawith AI 링크로 이동"><img src="./ci.png" alt="" width="40" height="40" /><span><small>Created by</small><strong>Dawith AI</strong></span></a></footer>
+    <script src="./year.js"></script>
     <script src="./practice.js"></script>
     <script>
       (function () {

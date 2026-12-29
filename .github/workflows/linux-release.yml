@@ -1,8 +1,8 @@
 name: Linux release build
 
 # Builds the Tauri app for Linux (deb, rpm, AppImage) and attaches the files
-# to the GitHub release. Runs for every published release, or by hand for an
-# existing tag.
+# to the GitHub release. Runs for published v* releases (Windows and Linux),
+# not for mac-v* ones, or by hand for an existing tag.
 on:
   release:
     types: [published]
@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   linux:
+    if: startsWith(github.event.release.tag_name || inputs.tag, 'v')
     runs-on: ubuntu-22.04
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -25,6 +26,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}
+      - name: Check the tag against the app version
+        shell: bash
+        run: |
+          expected=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          if [ "${TAG#v}" != "$expected" ]; then
+            echo "Tag $TAG does not match version $expected in tauri.conf.json." >&2
+            exit 1
+          fi
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update

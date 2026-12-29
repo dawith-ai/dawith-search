@@ -21,7 +21,6 @@
   var style = document.createElement('style');
   style.textContent = [
     '.dw-ad-rail{position:fixed;right:20px;top:50%;transform:translateY(-50%);z-index:40;width:160px;min-height:600px}',
-    'body.dw-has-ad-rail{padding-right:196px;box-sizing:border-box}',
     '.dw-ad-bottom{display:flex;justify-content:center;align-items:center;overflow:hidden;margin:32px clamp(16px,5vw,76px) 24px}',
     '.dw-consent{position:fixed;left:16px;right:16px;bottom:16px;z-index:9998;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto;padding:14px 18px;border:1px solid #d6e0d8;border-radius:14px;background:#fff;box-shadow:0 10px 30px rgba(22,61,46,.14);color:#4a5f52;font-size:14px;line-height:1.6}',
     '.dw-consent p{margin:0;flex:1 1 320px}',
@@ -49,23 +48,20 @@
     container.appendChild(ins);
   }
 
-  function removeRail(rail) {
-    rail.remove();
-    document.body.classList.remove('dw-has-ad-rail');
-  }
-
   function mountAds() {
     var footer = document.querySelector('.site-footer');
 
-    if (window.matchMedia('(min-width: 1280px)').matches) {
+    // 본문(1064px) 옆이 넉넉할 때만 둔다. 본문 폭을 줄여서 자리를 만들지 않는다.
+    var wide = window.matchMedia('(min-width: 1600px) and (min-height: 760px)');
+    if (wide.matches) {
       var rail = document.createElement('div');
       rail.className = 'dw-ad-rail';
       rail.setAttribute('role', 'region');
       rail.setAttribute('aria-label', '광고');
       document.body.appendChild(rail);
-      document.body.classList.add('dw-has-ad-rail');
-      makeSlot(rail, RAIL, function () { removeRail(rail); });
-      mounted.push(function () { removeRail(rail); });
+      makeSlot(rail, RAIL, function () { rail.remove(); });
+      mounted.push(function () { rail.remove(); });
+      wide.addEventListener('change', function (e) { if (!e.matches) rail.remove(); });
     }
 
     if (footer && footer.parentNode) {

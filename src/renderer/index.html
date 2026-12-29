@@ -49,7 +49,6 @@
     <!-- Primary Search -->
     <header class="search-header">
       <div class="search-intro">
-        <span class="eyebrow">LOCAL FILE SEARCH</span>
         <h1>파일을 바로 찾으세요</h1>
         <p>이름, 확장자, 날짜를 한 줄로 검색합니다.</p>
       </div>
@@ -134,7 +133,6 @@
       <aside class="workspace-sidebar" id="workspaceSidebar" aria-label="검색 작업 공간">
         <div class="sidebar-heading">
           <div>
-            <span class="sidebar-eyebrow">MY WORKSPACE</span>
             <h2>내 파일 찾기</h2>
           </div>
           <button class="sidebar-collapse-btn" id="btnSidebarCollapse" type="button" title="사이드바 접기">‹</button>
@@ -251,7 +249,6 @@
       
       <div class="empty-state" id="emptyState" style="display: none;">
         <div class="empty-icon">⌕</div>
-        <div class="empty-kicker">SEARCH DESK</div>
         <div class="empty-text" id="emptyTitle">검색을 시작하세요</div>
         <div class="empty-sub" id="emptySub">파일명이나 폴더명을 입력하면 이 PC의 파일을 바로 찾습니다.</div>
         <div class="empty-examples" id="emptyExamples">
@@ -287,7 +284,6 @@
     <div class="modal-dialog conversion-dialog">
       <div class="modal-header">
         <div>
-          <span class="modal-kicker">LOCAL CONVERTER</span>
           <h3>파일 변환</h3>
         </div>
         <button class="btn-close" id="btnCloseConversion" type="button">✕</button>
@@ -389,19 +385,19 @@
   <div class="modal-overlay" id="cmdPaletteModal" style="display: none;">
     <div class="cmd-palette-dialog">
       <div class="cmd-input-wrapper">
-        <span class="cmd-icon">⌨️</span>
-        <input type="text" id="cmdPaletteInput" placeholder="명령어를 검색하세요 (예: 재색인, 모바일, 용량, 내보내기, AI)..." />
+        <span class="cmd-icon">⌕</span>
+        <input type="text" id="cmdPaletteInput" placeholder="명령어를 검색하세요 (예: 색인, 용량, 설정)" />
       </div>
       <div class="cmd-list" id="cmdPaletteList">
-        <div class="cmd-item" data-action="save-bookmark">＋ 현재 검색 저장</div>
-        <div class="cmd-item" data-action="open-remote">📱 모바일 원격 공유 (QR 코드)</div>
-        <div class="cmd-item" data-action="open-storage">📊 스토리지 용량 & 중복 파일 분석</div>
-        <div class="cmd-item" data-action="open-evidence">⌘ 폴더 구조·소스 관계 증거 분석</div>
-        <div class="cmd-item" data-action="reindex">⚡ 전체 디스크 다시 색인 (Reindex)</div>
-        <div class="cmd-item" data-action="export-csv">💾 검색 결과 CSV로 내보내기</div>
-        <div class="cmd-item" data-action="export-efu">💾 검색 결과 Everything EFU로 내보내기</div>
-        <div class="cmd-item" data-action="open-settings">⚙️ 설정 열기</div>
-        <div class="cmd-item" data-action="open-syntax">❓ Dawith Search 사용 안내</div>
+        <div class="cmd-item" data-action="save-bookmark">현재 검색 저장</div>
+        <div class="cmd-item" data-action="open-remote">모바일 원격 공유 (QR 코드)</div>
+        <div class="cmd-item" data-action="open-storage">스토리지 용량 & 중복 파일 분석</div>
+        <div class="cmd-item" data-action="open-evidence">폴더 구조·소스 관계 증거 분석</div>
+        <div class="cmd-item" data-action="reindex">전체 디스크 다시 색인</div>
+        <div class="cmd-item" data-action="export-csv">검색 결과 CSV로 내보내기</div>
+        <div class="cmd-item" data-action="export-efu">검색 결과 Everything EFU로 내보내기</div>
+        <div class="cmd-item" data-action="open-settings">설정 열기</div>
+        <div class="cmd-item" data-action="open-syntax">Dawith Search 사용 안내</div>
       </div>
     </div>
   </div>
@@ -411,7 +407,7 @@
     <div class="quick-look-dialog">
       <div class="quick-look-header">
         <div class="quick-look-title">
-          <span id="qlIcon">📄</span>
+          <span id="qlIcon"></span>
           <span id="qlName">파일명</span>
           <span class="ql-badge" id="qlSize">0 KB</span>
         </div>
@@ -435,7 +431,7 @@
   <div class="modal-overlay" id="remoteModal" style="display: none;">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3>📱 스마트폰 원격 검색</h3>
+        <h3>스마트폰 원격 검색</h3>
         <button class="btn-close" id="btnCloseRemote">✕</button>
       </div>
       <div class="modal-body text-center">
@@ -456,7 +452,7 @@
   <div class="modal-overlay" id="storageModal" style="display: none;">
     <div class="modal-dialog modal-large">
       <div class="modal-header">
-        <h3>📊 스토리지 용량 & 중복 파일 분석기</h3>
+        <h3>스토리지 용량 & 중복 파일 분석기</h3>
         <button class="btn-close" id="btnCloseStorage">✕</button>
       </div>
       <div class="storage-tabs">
@@ -551,7 +547,7 @@
   <div class="modal-overlay" id="settingsModal" style="display: none;">
     <div class="modal-dialog">
       <div class="modal-header">
-        <h3>⚙️ Dawith Search 설정</h3>
+        <h3>Dawith Search 설정</h3>
         <button class="btn-close" id="btnCloseSettings">✕</button>
       </div>
       <div class="modal-body">
@@ -571,9 +567,9 @@
           </div>
           <p class="setting-help" id="uiModeStatus"></p>
         </div>
-        <div class="setting-group native-engine-setting">
+        <div class="setting-group native-engine-setting" id="nativeEngineSetting">
           <label>Windows 빠른 검색 엔진</label>
-          <p class="setting-help">Windows NTFS에서는 포함된 오픈소스 `goz` 엔진을 우선 사용합니다. 최초 한 번만 관리자 권한으로 서비스를 설치하면 로컬 드라이브 파일명을 빠르게 색인하고 변경사항을 추적합니다.</p>
+          <p class="setting-help">Windows NTFS에서는 포함된 오픈소스 <code>goz</code> 엔진을 우선 사용합니다. 최초 한 번만 관리자 권한으로 서비스를 설치하면 로컬 드라이브 파일명을 빠르게 색인하고 변경사항을 추적합니다.</p>
           <div class="native-engine-actions">
             <span class="setting-inline-status" id="nativeEngineStatus">백엔드 확인 중</span>
             <button class="btn btn-sm btn-ghost" id="btnInstallGoz" type="button">Windows 엔진 설치·시작</button>
@@ -620,7 +616,7 @@
         <div class="setting-group mt-4">
           <label>단축키</label>
           <div class="shortcuts-list">
-            <div class="shortcut-card"><div class="shortcut-keys"><kbd>Alt</kbd><span>+</span><kbd>Space</kbd></div><div><strong>앱 호출 / 숨기기</strong><small>어느 앱에서든 Dawith Search를 엽니다.</small></div></div>
+            <div class="shortcut-card" id="shortcutGlobal"><div class="shortcut-keys"><kbd>Alt</kbd><span>+</span><kbd>Space</kbd></div><div><strong>앱 호출 / 숨기기</strong><small>어느 앱에서든 Dawith Search를 엽니다.</small></div></div>
             <div class="shortcut-card"><div class="shortcut-keys"><kbd>Space</kbd></div><div><strong>빠른 미리보기</strong><small>선택한 파일을 Quick Look으로 봅니다.</small></div></div>
             <div class="shortcut-card"><div class="shortcut-keys"><kbd>Enter</kbd></div><div><strong>파일 열기</strong><small>기본 프로그램으로 실행합니다.</small></div></div>
             <div class="shortcut-card"><div class="shortcut-keys"><kbd>Ctrl</kbd><span>+</span><kbd>Enter</kbd></div><div><strong>폴더 열기</strong><small>파일이 있는 폴더를 Explorer/Finder로 엽니다.</small></div></div>
@@ -633,11 +629,26 @@
     </div>
   </div>
 
+  <!-- Message, confirmation and text input (see openAsk in app.js) -->
+  <div class="modal-overlay" id="askModal" style="display: none;" role="alertdialog" aria-modal="true" aria-labelledby="askTitle" aria-describedby="askBody">
+    <div class="modal-dialog index-intro-dialog ask-dialog">
+      <div class="modal-header"><h3 id="askTitle"></h3></div>
+      <div class="modal-body">
+        <p class="modal-desc" id="askBody"></p>
+        <input class="ask-input" id="askInput" type="text" autocomplete="off" spellcheck="false" aria-labelledby="askTitle" />
+        <div class="index-intro-actions">
+          <button class="btn btn-ghost" id="askCancel" type="button">취소</button>
+          <button class="btn btn-primary" id="askOk" type="button">확인</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Syntax Guide Modal -->
   <div class="modal-overlay" id="syntaxModal" style="display: none;">
     <div class="modal-dialog modal-large">
       <div class="modal-header">
-        <h3>⚡ 검색 문법 가이드 (Everything 호환)</h3>
+        <h3>검색 문법 가이드 (Everything 호환)</h3>
         <button class="btn-close" id="btnCloseSyntax">✕</button>
       </div>
       <div class="modal-body">
@@ -665,17 +676,17 @@
 
   <!-- Context Menu -->
   <div class="context-menu" id="contextMenu" style="display: none;">
-    <div class="ctx-item" id="ctxOpen">📂 열기 (Enter)</div>
-    <div class="ctx-item" id="ctxOpenFolder">📁 상위 폴더 열기 (Ctrl+Enter)</div>
-    <div class="ctx-item" id="ctxQuickLook">👁️ 빠른 미리보기 (Space)</div>
-    <div class="ctx-item" id="ctxConvert">⇄ 파일 변환 (Shift+끌기)</div>
+    <div class="ctx-item" id="ctxOpen">열기 (Enter)</div>
+    <div class="ctx-item" id="ctxOpenFolder">상위 폴더 열기 (Ctrl+Enter)</div>
+    <div class="ctx-item" id="ctxQuickLook">빠른 미리보기 (Space)</div>
+    <div class="ctx-item" id="ctxConvert">파일 변환 (Shift+끌기)</div>
     <div class="ctx-separator"></div>
-    <div class="ctx-item" id="ctxCopyPath">📋 경로 복사 (Ctrl+C)</div>
-    <div class="ctx-item" id="ctxTag">🏷️ 태그 추가/관리</div>
-    <div class="ctx-item" id="ctxStar">⭐ 즐겨찾기 토글</div>
+    <div class="ctx-item" id="ctxCopyPath">경로 복사 (Ctrl+C)</div>
+    <div class="ctx-item" id="ctxTag">태그 추가/관리</div>
+    <div class="ctx-item" id="ctxStar">즐겨찾기 토글</div>
     <div class="ctx-separator"></div>
-    <div class="ctx-item" id="ctxRename">✏️ 이름 바꾸기 (F2)</div>
-    <div class="ctx-item text-danger" id="ctxDelete">🗑️ 삭제 (Del)</div>
+    <div class="ctx-item" id="ctxRename">이름 바꾸기 (F2)</div>
+    <div class="ctx-item text-danger" id="ctxDelete">삭제 (Del)</div>
   </div>
 
   <script src="tauri-bridge.js"></script>

@@ -288,6 +288,13 @@ fn is_path_within(candidate: &Path, root: &Path) -> bool {
     candidate == scope || candidate.starts_with(&format!("{scope}/"))
 }
 
+/// Mac file names arrive as loose letters (ㅈ+ㅣ+ㄱ). Show whole syllables, or
+/// the match is not highlighted and editing the name deletes letter by letter.
+/// `fullPath` keeps the spelling on disk.
+fn shown_name(name: &str) -> String {
+    fastindex::compose_hangul(name).into_owned()
+}
+
 fn path_record(path: &Path) -> Option<Value> {
     let metadata = fs::metadata(path).ok()?;
     let name = path.file_name()?.to_string_lossy().into_owned();
@@ -307,7 +314,7 @@ fn path_record(path: &Path) -> Option<Value> {
         .map(|duration| duration.as_millis() as u64)
         .unwrap_or(0);
     Some(json!({
-        "name": name,
+        "name": shown_name(&name),
         "path": parent.to_string_lossy(),
         "fullPath": path.to_string_lossy(),
         "size": if is_dir { 0 } else { metadata.len() },
@@ -339,7 +346,7 @@ fn spotlight_record_without_metadata(path: &Path, error_kind: std::io::ErrorKind
         .map(|value| value.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
     Some(json!({
-        "name": name,
+        "name": shown_name(&name),
         "path": parent.to_string_lossy(),
         "fullPath": path.to_string_lossy(),
         "size": 0,
@@ -711,7 +718,7 @@ fn native_record(item: &Value, local_roots: &[PathBuf]) -> Option<Value> {
             .unwrap_or_default()
     };
     Some(json!({
-        "name": name,
+        "name": shown_name(&name),
         "path": parent.to_string_lossy(),
         "fullPath": full_path,
         "size": item.get("size").and_then(Value::as_u64).unwrap_or(0),
@@ -1233,7 +1240,8 @@ fn record_matches_content(record: &Value, query: &str) -> bool {
         fs::metadata(path)
             .ok()
             .filter(|metadata| metadata.len() <= 5 * 1024 * 1024)
-            .and_then(|_| fs::read_to_string(path).ok())
+            .and_then(|_| fs::read(path).ok())
+            .map(|bytes| content::decode_text(&bytes))
     } else {
         None
     };
@@ -1266,7 +1274,7 @@ fn conversion_options(paths: &[PathBuf]) -> Value {
     }
     if extensions.iter().all(|extension| extension == "pdf") {
         if paths.len() > 1 {
-            options.push(json!({ "id": "merge-pdf", "label": "PDF 하나로 합치기", "detail": format!("{}개 PDF를 선택 순서대로 합칩니다.", paths.len()) }));
+            options.push(json!({ "id": "merge-pdf", "label": "PDF 하나로 합치기", "detail": format!("{}개 PDF를 목록에 보이는 순서대로 합칩니다.", paths.len()) }));
         } else {
             options.push(json!({ "id": "split-pdf", "label": "PDF 페이지별로 나누기", "detail": "페이지마다 별도 PDF를 만듭니다." }));
         }
@@ -1288,7 +1296,7 @@ fn entry_record(index: &fastindex::FastIndex, entry: &fastindex::Entry) -> Value
         Path::new(entry.name.as_ref()).extension().map(|value| value.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
     };
     json!({
-        "name": entry.name.as_ref(),
+        "name": shown_name(&entry.name),
         "path": index.dir_of(entry),
         "fullPath": index.full_path(entry),
         "size": entry.size,
@@ -1350,7 +1358,7 @@ fn search_local_index(
     let use_natural_language = options.get("useAI").and_then(Value::as_bool).unwrap_or(false);
     let guard = state.local_index.lock().map_err(|_| "로컬 색인 잠금에 실패했습니다.")?;
     let index = &guard.index;
-    let total_indexed = index.entries.len();
+    let total_indexed = index.entries.iter().filter(|entry| entry.alive).count();
     // Folder scope is checked per folder (tens of thousands) instead of per file.
     let dir_in_scope: Option<Vec<bool>> = scope.as_ref().map(|root| index.dirs.par_iter().map(|dir| is_path_within(Path::new(dir.as_ref()), root)).collect());
     let in_scope = |entry: &fastindex::Entry| dir_in_scope.as_ref().map(|dirs| dirs.get(entry.dir as usize).copied().unwrap_or(false)).unwrap_or(true);
@@ -1388,7 +1396,7 @@ fn search_local_index(
         let parsed = NameQuery::parse(&if use_natural_language { translate_natural_query(query) } else { query.to_string() }, false);
         let duplicate_counts: HashMap<String, usize> = if duplicate_by_size || duplicate_by_name {
             let mut counts = HashMap::new();
-            for entry in index.entries.iter().filter(|entry| !entry.is_dir) {
+            for entry in index.entries.iter().filter(|entry| entry.alive && !entry.is_dir) {
                 let key = if duplicate_by_size { entry.size.to_string() } else { entry.lower.to_string() };
                 if key != "0" { *counts.entry(key).or_insert(0) += 1; }
             }
@@ -1401,7 +1409,7 @@ fn search_local_index(
             .entries
             .par_iter()
             .enumerate()
-            .filter(|(_, entry)| literal.iter().all(|term| entry.lower.contains(term.as_str())) && in_scope(entry))
+            .filter(|(_, entry)| entry.alive && literal.iter().all(|term| entry.lower.contains(term.as_str())) && in_scope(entry))
             .filter(|(_, entry)| {
                 if !(duplicate_by_size || duplicate_by_name) { return true; }
                 if entry.is_dir { return false; }
@@ -1439,6 +1447,50 @@ fn search_local_index(
     let mut results = results;
     hydrate_records(&mut results, metadata);
     Ok((results, total_matches, total_indexed, guard.indexing))
+}
+
+/// The Mac search asks Spotlight, which knows neither our stars and tags nor
+/// folders outside the local disk. Starred and tagged files come from the saved
+/// list, added locations from the supplemental index.
+fn mac_extra_results(state: &AppState, config: &Value, query: &str, options: &Value, metadata: &Value, roots: &[PathBuf]) -> Result<(Vec<Value>, bool), String> {
+    let mut extra = Vec::new();
+    let mut indexing = false;
+    // An empty search box stays empty on the Mac, except inside a chosen folder.
+    let asked = !query.trim().is_empty() || options.get("scopeRoot").and_then(Value::as_str).is_some();
+    if asked && !supplemental_index_roots(config).is_empty() {
+        let (records, _, _, running) = search_local_index(state, config, query, options, metadata, usize::MAX)?;
+        extra = records;
+        indexing = running;
+    }
+    if asks_for_marks(query) {
+        let parsed = NameQuery::parse(query, options.get("composing").and_then(Value::as_bool).unwrap_or(false));
+        let paths: HashSet<&String> = ["tags", "starred"].iter().filter_map(|key| metadata.get(*key).and_then(Value::as_object)).flat_map(|map| map.keys()).collect();
+        for path in paths {
+            let path = Path::new(path);
+            if !roots.iter().any(|root| is_path_within(path, root)) { continue; }
+            let Some(mut record) = path_record(path) else { continue };
+            hydrate_records(std::slice::from_mut(&mut record), metadata);
+            if parsed.matches(&record) { extra.push(record); }
+        }
+    }
+    Ok((extra, indexing))
+}
+
+fn asks_for_marks(query: &str) -> bool {
+    query.to_lowercase().split_whitespace().any(|token| token.starts_with("tag:") || token == "starred:" || token == "star:")
+}
+
+/// Conditions the Mac search cannot answer for the local disk, in the words
+/// shown to the user.
+fn mac_unsupported(query: &str) -> Option<&'static str> {
+    let query = query.to_lowercase();
+    if query.split_whitespace().any(|token| token.starts_with("dupe:")) {
+        return Some("Mac에서는 중복 찾기(dupe:)를 직접 추가한 공유폴더·외장 디스크 안에서만 할 수 있습니다.");
+    }
+    if query.split_whitespace().any(|token| token.starts_with("content:") && token.len() > "content:".len()) {
+        return Some("본문 검색이 꺼져 있습니다. 제목 표시줄의 [본문 켬]을 누르면 문서 내용으로도 찾을 수 있습니다.");
+    }
+    None
 }
 
 fn effective_roots(config: &Value, options: &Value) -> Result<Vec<PathBuf>, String> {
@@ -1583,7 +1635,22 @@ async fn search(app: AppHandle, state: State<'_, AppState>, query: String, optio
         }
     }
     if cfg!(target_os = "macos") {
-        let mut found = search_spotlight(&normalized_query, &roots, &options, limit)?;
+        let unsupported = mac_unsupported(&normalized_query);
+        let mut found = if unsupported.is_some() || asks_for_marks(&normalized_query) {
+            SpotlightResults { records: Vec::new(), total: 0, partial: false }
+        } else {
+            search_spotlight(&normalized_query, &roots, &options, limit)?
+        };
+        let (extra, indexing) = mac_extra_results(&state, &config, &normalized_query, &options, &metadata, &roots)?;
+        if !extra.is_empty() {
+            let (records, added) = merge_records(std::mem::take(&mut found.records), extra, usize::MAX);
+            found.records = records;
+            found.total += added;
+            let sort_by = options.get("sortBy").and_then(Value::as_str);
+            let descending = options.get("sortOrder").and_then(Value::as_str) == Some("desc");
+            sort_records(&mut found.records, &normalized_query, sort_by, descending);
+            found.records.truncate(limit);
+        }
         hydrate_records(&mut found.records, &metadata);
         return Ok(json!({
             "results": found.records,
@@ -1592,7 +1659,10 @@ async fn search(app: AppHandle, state: State<'_, AppState>, query: String, optio
             "totalIndexed": null,
             "elapsedMs": started.elapsed().as_millis(),
             "backend": "spotlight",
-            "warning": if found.partial {
+            "indexing": indexing,
+            "warning": if let Some(reason) = unsupported {
+                Value::String(reason.to_string())
+            } else if found.partial {
                 Value::String("파일이 많아 일부만 확인했습니다. 단어나 조건을 더 넣어 주세요.".to_string())
             } else {
                 Value::Null
@@ -1834,7 +1904,12 @@ fn get_file_content(file_path: String, state: State<'_, AppState>) -> Result<Val
         .take(limit as u64)
         .read_to_end(&mut bytes)
         .map_err(|error| error.to_string())?;
-    let content = String::from_utf8_lossy(&bytes).into_owned();
+    let utf16 = bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]);
+    if !utf16 && bytes.contains(&0) {
+        return Ok(json!({ "success": false, "error": "이 형식은 여기서 미리 볼 수 없습니다." }));
+    }
+    // Notepad on Korean Windows saves CP949 as well as UTF-8.
+    let content = content::decode_text(&bytes);
     Ok(json!({ "success": true, "size": metadata.len(), "mtime": metadata.modified().ok().and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok()).map(|value| value.as_millis()).unwrap_or(0), "content": content, "truncated": truncated }))
 }
 
@@ -1854,8 +1929,47 @@ fn delete_file(file_path: String, state: State<'_, AppState>) -> Result<Value, S
     let path = PathBuf::from(&file_path);
     let config = state.config.lock().map_err(|_| "설정 잠금에 실패했습니다.")?;
     if !is_allowed_path(&path, &config) { return Ok(json!({ "success": false, "error": "허용된 검색 경로의 파일만 삭제할 수 있습니다." })); }
-    trash::delete(&path).map_err(|error| error.to_string())?;
-    Ok(json!({ "success": true }))
+    drop(config);
+    if fs::symlink_metadata(&path).is_err() { return Ok(json!({ "success": false, "error": "파일을 찾을 수 없습니다. 이미 옮기거나 지운 파일일 수 있습니다." })); }
+    Ok(match trash::delete(&path) {
+        Ok(()) => json!({ "success": true }),
+        Err(error) => json!({ "success": false, "error": format!("휴지통으로 옮기지 못했습니다. 파일이 열려 있거나 권한이 없을 수 있습니다. ({error})") }),
+    })
+}
+
+/// Renames without ever replacing another file: `fs::rename` silently
+/// overwrites a file that already has the new name.
+fn rename_on_disk(old: &Path, new: &Path) -> Result<(), String> {
+    if fs::symlink_metadata(old).is_err() {
+        return Err("파일을 찾을 수 없습니다. 이미 옮기거나 지운 파일일 수 있습니다.".to_string());
+    }
+    if fs::symlink_metadata(new).is_ok() {
+        // Changing only the letter case reaches the same file on Windows and Mac.
+        let same_name = |path: &Path| path.file_name().map(|name| fastindex::compose_hangul(&name.to_string_lossy()).to_lowercase());
+        let same_file = same_name(old) == same_name(new) && matches!((fs::canonicalize(old), fs::canonicalize(new)), (Ok(a), Ok(b)) if a == b);
+        if !same_file { return Err("같은 이름의 파일이나 폴더가 이미 있습니다.".to_string()); }
+    }
+    fs::rename(old, new).map_err(|error| match error.kind() {
+        std::io::ErrorKind::PermissionDenied => "파일이 열려 있거나 바꿀 권한이 없습니다.".to_string(),
+        _ => format!("쓸 수 없는 글자가 있거나 파일이 열려 있을 수 있습니다. ({error})"),
+    })
+}
+
+/// Stars and tags are kept by path; carry them over to the new one, together
+/// with everything inside a renamed folder. Returns whether anything moved.
+fn move_metadata(metadata: &mut Value, old: &str, new: &str) -> bool {
+    let mut moved = false;
+    for key in ["tags", "starred"] {
+        let Some(map) = metadata.get_mut(key).and_then(Value::as_object_mut) else { continue };
+        let inside: Vec<String> = map.keys().filter(|path| path.strip_prefix(old).is_some_and(|rest| rest.is_empty() || rest.starts_with(['/', '\\']))).cloned().collect();
+        for path in inside {
+            if let Some(value) = map.remove(&path) {
+                map.insert(format!("{new}{}", &path[old.len()..]), value);
+                moved = true;
+            }
+        }
+    }
+    moved
 }
 
 #[tauri::command]
@@ -1867,7 +1981,10 @@ fn rename_file(old_path: String, new_path: String, state: State<'_, AppState>) -
     if normalize_path(old.parent().unwrap_or_else(|| Path::new("."))) != normalize_path(new.parent().unwrap_or_else(|| Path::new("."))) {
         return Ok(json!({ "success": false, "error": "다른 폴더로 이동하는 이름 변경은 지원하지 않습니다." }));
     }
-    fs::rename(old, new).map_err(|error| error.to_string())?;
+    drop(config);
+    if let Err(error) = rename_on_disk(&old, &new) { return Ok(json!({ "success": false, "error": error })); }
+    let mut metadata = metadata_value(&state);
+    if move_metadata(&mut metadata, &old_path, &new_path) { save_metadata(&state, &metadata)?; }
     Ok(json!({ "success": true }))
 }
 
@@ -1906,11 +2023,7 @@ async fn convert_files(file_paths: Vec<String>, operation: String, destination_d
             "merge-pdf" => convert::merge_pdfs(&paths, &destination),
             "split-pdf" => convert::split_pdf(&paths[0], &destination),
             "office-to-pdf" if cfg!(windows) => convert::office_to_pdf(&paths[0], &destination, |program| hidden_command(program)),
-            "office-to-pdf" => {
-                let status = hidden_command("soffice").args(["--headless", "--convert-to", "pdf", "--outdir"]).arg(&destination).arg(&paths[0]).status().map_err(|error| error.to_string())?;
-                if !status.success() { return Err("Office 문서를 PDF로 변환하지 못했습니다. 암호화 문서인지 확인하세요.".to_string()); }
-                Ok(vec![destination.join(format!("{}.pdf", paths[0].file_stem().unwrap_or_default().to_string_lossy()))])
-            }
+            "office-to-pdf" => convert::office_to_pdf_with_libreoffice(&paths[0], &destination, |program| hidden_command(program)),
             _ => Err("지원하지 않는 변환입니다.".to_string()),
         }
     })
@@ -1939,6 +2052,25 @@ fn storage_category(extension: &str) -> usize {
         .position(|(_, _, category)| category_extensions(category).contains(&extension))
         .unwrap_or(STORAGE_CATEGORIES.len())
 }
+
+/// The Mac has no file list of its own for the local disk, so totals from the
+/// index would read as "0 files" or "no duplicates".
+fn mac_without_index(state: &AppState) -> Result<bool, String> {
+    if !cfg!(target_os = "macos") { return Ok(false); }
+    let config = state.config.lock().map_err(|_| "설정 잠금에 실패했습니다.")?;
+    Ok(supplemental_index_roots(&config).is_empty())
+}
+
+fn with_mac_notice(mut result: Value) -> Value {
+    if cfg!(target_os = "macos") {
+        if let Some(object) = result.as_object_mut() {
+            object.insert("notice".to_string(), json!("Mac에서는 직접 추가한 공유폴더·외장 디스크만 셉니다."));
+        }
+    }
+    result
+}
+
+const MAC_STORAGE_NOTICE: &str = "Mac에서는 직접 추가한 공유폴더·외장 디스크의 용량과 중복만 볼 수 있습니다. 설정에서 검색 위치를 추가해 주세요. 내장 디스크는 시스템 설정의 저장 공간에서 확인할 수 있습니다.";
 
 fn storage_analysis(state: &AppState) -> Result<Value, String> {
     let guard = state.local_index.lock().map_err(|_| "로컬 색인 잠금에 실패했습니다.")?;
@@ -1985,7 +2117,11 @@ fn storage_analysis(state: &AppState) -> Result<Value, String> {
 
 #[tauri::command]
 async fn get_storage_analysis(app: AppHandle) -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(move || storage_analysis(&app.state::<AppState>()))
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        if mac_without_index(&state)? { return Ok(json!({ "success": false, "error": MAC_STORAGE_NOTICE })); }
+        storage_analysis(&state).map(with_mac_notice)
+    })
         .await
         .map_err(|error| error.to_string())?
 }
@@ -2135,10 +2271,11 @@ async fn find_duplicates(app: AppHandle, options: Option<Value>) -> Result<Value
         .and_then(Value::as_u64)
         .unwrap_or(1024 * 1024)
         .max(1);
+    if mac_without_index(&app.state::<AppState>())? { return Ok(json!({ "success": false, "error": MAC_STORAGE_NOTICE })); }
     if DUPLICATE_SCAN_RUNNING.swap(true, Ordering::SeqCst) {
         return Ok(json!({ "success": false, "error": "중복 파일을 이미 확인하고 있습니다. 잠시 후 다시 시도하세요." }));
     }
-    let result = tauri::async_runtime::spawn_blocking(move || duplicate_scan(&app.state::<AppState>(), min_size)).await;
+    let result = tauri::async_runtime::spawn_blocking(move || duplicate_scan(&app.state::<AppState>(), min_size).map(with_mac_notice)).await;
     DUPLICATE_SCAN_RUNNING.store(false, Ordering::SeqCst);
     result.map_err(|error| error.to_string())?
 }
@@ -2202,7 +2339,11 @@ fn inspect_root(root_path: String) -> Value {
     match fs::metadata(&path) {
         Ok(metadata) if metadata.is_dir() => json!({ "success": true, "path": root_path, "reachable": true }),
         Ok(_) => json!({ "success": false, "path": root_path, "error": "선택한 경로가 폴더가 아닙니다." }),
-        Err(error) => json!({ "success": false, "path": root_path, "error": format!("폴더에 연결할 수 없습니다. ({})", error) }),
+        Err(error) => json!({ "success": false, "path": root_path, "error": match error.kind() {
+            std::io::ErrorKind::NotFound => "폴더를 찾을 수 없습니다. 경로를 다시 확인하거나 공유폴더에 먼저 연결해 주세요.".to_string(),
+            std::io::ErrorKind::PermissionDenied => "이 폴더를 볼 권한이 없습니다.".to_string(),
+            _ => format!("폴더에 연결할 수 없습니다. ({error})"),
+        } }),
     }
 }
 
@@ -2234,7 +2375,7 @@ fn get_backend_status(app: AppHandle) -> Value {
     if cfg!(target_os = "macos") {
         return json!({ "backend": "spotlight", "label": "Spotlight 연동", "available": true, "detail": "macOS 시스템 색인을 사용합니다." });
     }
-    json!({ "backend": "local-native", "label": "내장 로컬 검색", "available": true, "detail": "Rust fallback 검색을 사용합니다." })
+    json!({ "backend": "local-native", "label": "내장 로컬 검색", "available": true, "detail": "Dawith 색인으로 검색합니다." })
 }
 
 #[tauri::command]
@@ -2364,15 +2505,20 @@ fn open_folder_blocking(path: PathBuf, config: Value) -> Result<Value, String> {
 
 #[tauri::command]
 fn copy_path(file_path: String) -> Result<Value, String> {
+    // Started from the Finder an app has no locale, and pbcopy then drops Korean
+    // text; Set-Clipboard does not read piped text by itself.
     let mut child = if cfg!(target_os = "macos") {
-        hidden_command("pbcopy").stdin(Stdio::piped()).spawn().map_err(|error| error.to_string())?
+        hidden_command("pbcopy").env("LC_CTYPE", "UTF-8").stdin(Stdio::piped()).spawn().map_err(|error| error.to_string())?
     } else if cfg!(windows) {
-        hidden_command("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard"]).stdin(Stdio::piped()).spawn().map_err(|error| error.to_string())?
+        hidden_command("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard -Value (New-Object IO.StreamReader([Console]::OpenStandardInput(),[Text.Encoding]::UTF8)).ReadToEnd()"]).stdin(Stdio::piped()).spawn().map_err(|error| error.to_string())?
     } else {
         return Ok(json!({ "success": false, "error": "이 운영체제에서는 클립보드 연동을 지원하지 않습니다." }));
     };
     if let Some(stdin) = child.stdin.as_mut() {
-        stdin.write_all(file_path.as_bytes()).map_err(|error| error.to_string())?;
+        // Both spellings open the same file on a Mac; other systems show the
+        // decomposed one as loose letters.
+        let text = if cfg!(target_os = "macos") { shown_name(&file_path) } else { file_path };
+        stdin.write_all(text.as_bytes()).map_err(|error| error.to_string())?;
     }
     child.wait().map_err(|error| error.to_string())?;
     Ok(json!({ "success": true }))
@@ -2816,9 +2962,121 @@ mod tests {
     #[test]
     fn guide_url_uses_the_hosted_vercel_help_page() {
         assert_eq!(HELP_URL, "https://dawith-search-guide.vercel.app/");
+        // Opens a browser, so only on the build servers.
+        if std::env::var_os("CI").is_none() { return; }
         let opened = open_guide().expect("the OS should accept the guide URL");
         assert_eq!(opened["success"], true);
         assert_eq!(opened["url"], HELP_URL);
+    }
+
+    fn test_state(dir: &Path, index: fastindex::FastIndex) -> AppState {
+        AppState { config: Mutex::new(json!({})), data_dir: dir.to_path_buf(), local_index: Mutex::new(LocalIndex { index, ..Default::default() }) }
+    }
+
+    fn test_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("dawith-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn copied_paths_keep_korean_text() {
+        // Replaces the clipboard, so only on the build servers.
+        if std::env::var_os("CI").is_none() || cfg!(target_os = "linux") { return; }
+        let path = "C:\\업무\\2027 예산안 (최종).hwp";
+        assert_eq!(copy_path(path.to_string()).unwrap()["success"], true);
+        let mut paste = if cfg!(windows) {
+            let mut command = hidden_command("powershell.exe");
+            command.args(["-NoProfile", "-NonInteractive", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard"]);
+            command
+        } else {
+            let mut command = hidden_command("pbpaste");
+            command.env("LC_CTYPE", "UTF-8");
+            command
+        };
+        let output = paste.output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim_start_matches('\u{feff}').trim_end(), path);
+    }
+
+    #[test]
+    fn rename_never_replaces_another_file() {
+        let dir = test_dir("rename");
+        let path = |name: &str| dir.join(name);
+        fs::write(path("가.txt"), "가").unwrap();
+        fs::write(path("나.txt"), "나").unwrap();
+        assert!(rename_on_disk(&path("가.txt"), &path("나.txt")).unwrap_err().contains("이미 있습니다"));
+        assert_eq!((fs::read_to_string(path("가.txt")).unwrap(), fs::read_to_string(path("나.txt")).unwrap()), ("가".into(), "나".into()));
+        fs::create_dir(path("폴더")).unwrap();
+        assert!(rename_on_disk(&path("가.txt"), &path("폴더")).is_err());
+        rename_on_disk(&path("가.txt"), &path("다.txt")).unwrap();
+        assert!(!path("가.txt").exists() && path("다.txt").exists());
+        assert!(rename_on_disk(&path("가.txt"), &path("라.txt")).unwrap_err().contains("찾을 수 없습니다"));
+        fs::write(path("report.txt"), "r").unwrap();
+        rename_on_disk(&path("report.txt"), &path("Report.TXT")).unwrap();
+        let names: Vec<String> = fs::read_dir(&dir).unwrap().map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned()).collect();
+        assert!(names.iter().any(|name| name == "Report.TXT"), "{names:?}");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn stars_and_tags_follow_a_renamed_file_or_folder() {
+        let mut metadata = json!({ "tags": { "/a/일/x.hwp": ["급함"], "/a/일정.hwp": ["그대로"] }, "starred": { "/a/일": true, "C:\\일\\y.hwp": true } });
+        assert!(move_metadata(&mut metadata, "/a/일", "/a/업무"));
+        assert_eq!(metadata["tags"], json!({ "/a/업무/x.hwp": ["급함"], "/a/일정.hwp": ["그대로"] }));
+        assert_eq!(metadata["starred"], json!({ "/a/업무": true, "C:\\일\\y.hwp": true }));
+        assert!(move_metadata(&mut metadata, "C:\\일", "C:\\업무"));
+        assert_eq!(metadata["starred"]["C:\\업무\\y.hwp"], true);
+        assert!(!move_metadata(&mut metadata, "/없음", "/있음"));
+    }
+
+    #[test]
+    fn mac_names_are_shown_as_whole_syllables() {
+        let loose = "\u{110b}\u{1168}\u{1109}\u{1161}\u{11ab}.hwp";
+        let record = spotlight_record_without_metadata(&Path::new("/문서").join(loose), std::io::ErrorKind::PermissionDenied).unwrap();
+        assert_eq!(record["name"], "예산.hwp");
+        assert!(record["fullPath"].as_str().unwrap().ends_with(loose));
+    }
+
+    #[test]
+    fn deleted_files_leave_every_kind_of_search() {
+        let mut index = fastindex::FastIndex::default();
+        let docs = index.add_dir("/docs");
+        index.push(docs, "예산.hwp", 500, 1, false);
+        index.push(docs, "예산 사본.hwp", 500, 1, false);
+        index.remove("/docs", "예산 사본.hwp");
+        let state = test_state(Path::new("/"), index);
+        for (query, expected) in [("예산", 1), ("size:500", 1), ("예산*", 1), ("예산 !초안", 1), ("dupe:size", 0)] {
+            let (records, total, indexed, _) = search_local_index(&state, &json!({}), query, &json!({}), &json!({}), 10).unwrap();
+            assert_eq!((records.len(), total, indexed), (expected, expected, 1), "{query}");
+        }
+    }
+
+    #[test]
+    fn mac_search_adds_marked_files_and_added_locations() {
+        let dir = test_dir("marks");
+        let file = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        for name in ["계획.hwp", "회의.hwp", "그냥.hwp"] { fs::write(dir.join(name), "x").unwrap(); }
+        let metadata = json!({ "tags": { file("회의.hwp"): ["급함"] }, "starred": { file("계획.hwp"): true, file("지움.hwp"): true, "/밖/계획.hwp": true } });
+        let mut index = fastindex::FastIndex::default();
+        let share = index.add_dir("/Volumes/공유");
+        index.push(share, "계획 공유.hwp", 1, 1, false);
+        let state = test_state(&dir, index);
+        let config = json!({ "roots": [dir.to_string_lossy(), "/Volumes/공유"], "localRoots": [dir.to_string_lossy()] });
+        let local_only = json!({ "roots": [dir.to_string_lossy()], "localRoots": [dir.to_string_lossy()] });
+        let names = |config: &Value, query: &str| {
+            let (records, _) = mac_extra_results(&state, config, query, &json!({}), &metadata, &config_roots(config)).unwrap();
+            records.iter().map(|record| record["name"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+        };
+        assert_eq!(names(&config, "starred:"), ["계획.hwp"]);
+        assert_eq!(names(&config, "tag:급함"), ["회의.hwp"]);
+        assert!(names(&config, "tag:없음").is_empty());
+        assert_eq!(names(&config, "계획"), ["계획 공유.hwp"]);
+        assert!(names(&config, " ").is_empty());
+        assert!(names(&local_only, "계획").is_empty());
+        assert!(mac_unsupported("dupe:size").is_some() && mac_unsupported("content:예산").is_some());
+        assert!(mac_unsupported("예산 ext:hwp").is_none());
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

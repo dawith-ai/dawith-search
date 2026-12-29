@@ -219,7 +219,7 @@ fn read_head(path: &Path, length: usize) -> std::io::Result<Vec<u8>> {
 }
 
 /// UTF-8 (with or without BOM), UTF-16 with BOM, else Korean CP949.
-fn decode_text(bytes: &[u8]) -> String {
+pub fn decode_text(bytes: &[u8]) -> String {
     if let Some(rest) = bytes.strip_prefix(&[0xef, 0xbb, 0xbf]) {
         return String::from_utf8_lossy(rest).into_owned();
     }

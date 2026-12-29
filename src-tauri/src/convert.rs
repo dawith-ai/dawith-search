@@ -427,9 +427,57 @@ pub fn office_to_pdf(path: &Path, destination: &Path, command: impl Fn(&str) -> 
     Err(format!("문서 변환에 실패했습니다: {}", stderr.lines().map(str::trim).filter(|line| !line.is_empty() && !line.starts_with("#<") && !line.starts_with("<Objs")).last().unwrap_or("알 수 없는 오류")))
 }
 
+/// LibreOffice writes straight over a PDF of the same name, so it gets a folder
+/// of its own first. A separate profile lets it run while LibreOffice is open.
+pub fn office_to_pdf_with_libreoffice(path: &Path, destination: &Path, command: impl Fn(&str) -> std::process::Command) -> Result<Vec<PathBuf>, String> {
+    let failed = "Office 문서를 PDF로 변환하지 못했습니다. 암호화 문서인지 확인하세요.";
+    let work = std::env::temp_dir().join(format!("dawith-office-{}-{:?}", std::process::id(), std::thread::current().id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).map_err(|error| error.to_string())?;
+    let result = (|| {
+        let status = command("soffice")
+            .arg(format!("-env:UserInstallation=file://{}", work.join("profile").to_string_lossy()))
+            .args(["--headless", "--convert-to", "pdf", "--outdir"])
+            .arg(&work)
+            .arg(path)
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .status()
+            .map_err(|_| "이 문서를 PDF로 바꾸려면 LibreOffice가 설치되어 있어야 합니다.".to_string())?;
+        let made = work.join(format!("{}.pdf", path.file_stem().unwrap_or_default().to_string_lossy()));
+        if !status.success() || !made.exists() { return Err(failed.to_string()); }
+        let output = unique_output(destination.join(format!("{}.pdf", stem(path))))?;
+        fs::copy(&made, &output).map_err(|error| format!("변환한 PDF를 저장하지 못했습니다. ({error})"))?;
+        Ok(vec![output])
+    })();
+    let _ = fs::remove_dir_all(&work);
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn libreoffice_output_never_replaces_an_existing_pdf() {
+        let dir = temp_dir("libre");
+        fs::write(dir.join("계획서.docx"), "x").unwrap();
+        fs::write(dir.join("계획서.pdf"), "원래 있던 PDF").unwrap();
+        // Stands in for soffice: writes <stem>.pdf into the folder after --outdir.
+        let fake = |_: &str| {
+            let mut command = std::process::Command::new("sh");
+            command.args(["-c", "printf new > \"$5/$(basename \"$6\" .docx).pdf\""]);
+            command
+        };
+        let outputs = office_to_pdf_with_libreoffice(&dir.join("계획서.docx"), &dir, fake).unwrap();
+        assert_eq!(outputs, vec![dir.join("계획서 (2).pdf")]);
+        assert_eq!(fs::read_to_string(&outputs[0]).unwrap(), "new");
+        assert_eq!(fs::read_to_string(dir.join("계획서.pdf")).unwrap(), "원래 있던 PDF");
+        let fail = |_: &str| std::process::Command::new("false");
+        assert!(office_to_pdf_with_libreoffice(&dir.join("계획서.docx"), &dir, fail).is_err());
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     fn temp_dir(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("dawith-convert-{name}-{}", std::process::id()));

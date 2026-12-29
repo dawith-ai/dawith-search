@@ -401,8 +401,9 @@ async function run() {
   await click('#qlBtnClose');
 
   await setSearch('contract');
-  await evaluate("window.prompt = () => 'E2E 저장 검색'");
   await click('#btnSaveBookmark');
+  await evaluate("document.querySelector('#askInput').value = 'E2E 저장 검색'");
+  await click('#askOk');
   await waitFor('saved bookmark', async () => (await evaluate("document.querySelectorAll('#bookmarkList [data-bookmark-id]').length")) > 0);
   const bookmarkQuery = await evaluate("document.querySelector('#bookmarkList [data-bookmark-id] small')?.textContent || ''");
   assert.ok(bookmarkQuery.includes('contract'));
@@ -502,7 +503,7 @@ async function run() {
   await click('#btnSettings');
   await waitForState('mixed root summary', state => state.settingsDisplay === 'flex');
   const mixedRootSummary = await evaluate("document.querySelector('#searchTargetTitle')?.textContent || ''");
-  assert.strictEqual(mixedRootSummary, '내 PC 로컬 + 서치 경로 전체');
+  assert.strictEqual(mixedRootSummary, '내 PC + 추가한 위치 전체');
   const mixedRootDetail = await evaluate("document.querySelector('#searchTargetDetail')?.textContent || ''");
   assert.ok(mixedRootDetail.includes('로컬 전체 + 추가 경로 1곳을 합쳐 검색합니다.'));
   record('로컬·공유 폴더 합산 대상', '두 위치를 모두 검색하는 상태를 명시적으로 표시');
@@ -588,10 +589,10 @@ async function run() {
   const rendererSource = fs.readFileSync(path.join(repoRoot, 'src/renderer/app.js'), 'utf8');
   assert.ok(rendererSource.includes('window.dawithAPI.openGuide().then(result =>'));
   assert.ok(rendererSource.includes('사용 안내 페이지를 열지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.'));
-  await evaluate("window.__guideOpenError = null; window.alert = message => { window.__guideOpenError = String(message); };");
+  
   await click('#syntaxHintBtn');
   await wait(1500);
-  const guideOpenError = await evaluate('window.__guideOpenError');
+  const guideOpenError = await evaluate("document.querySelector('#askModal').style.display === 'flex' ? document.querySelector('#askTitle').textContent : null");
   assert.strictEqual(guideOpenError, null, `The app could not open its guide on ${process.platform}: ${guideOpenError}`);
   if (process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true') {
     await waitFor('Linux system URL handler invocation', () => fs.existsSync(process.env.DAWITH_TEST_OPEN_LOG));

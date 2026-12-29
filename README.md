@@ -169,7 +169,7 @@ npm run benchmark:search -- 보고서
 - 본문 검색(선택, 기본 꺼짐): 제목 표시줄 `본문 끔 | 켬`으로 켜고, 동의 안내를 확인한 뒤 고른 폴더의 HWP·HWPX·DOCX·XLSX·PPTX·PDF·텍스트 내용을 읽어 `본문` 탭에서 찾습니다. 암호·배포용·DRM 문서는 읽지 않고, 끄면 저장한 내용(`~/.dawith-search/content-v1.bin`)을 바로 지웁니다. 자세한 내용은 아래 [본문 검색](#본문-검색-선택-기능)
 - 한국어 자연어 검색 보조: “지난주 100GB 이상 동영상”, “어제 작성한 엑셀 파일” 등
 - 이미지·텍스트·오디오·비디오 Quick Look
-- CSV, TXT, JSON, EFU 내보내기
+- CSV, TXT, JSON, EFU 내보내기 (예전 Electron 판에만 있음)
 - 검색 결과 파일 변환: PNG/JPG→PDF, PDF 병합·분할, Windows 설치 Office·한글 또는 LibreOffice 기반 Office→PDF
 - 검색 결과에서 `변환` 버튼·우클릭 메뉴·Shift 드래그로 변환 흐름 진입 (원본 보존)
 - Windows 암호화·암호입력 파일은 변환 전에 명확한 안내를 표시하고 변환하지 않음
@@ -178,7 +178,7 @@ npm run benchmark:search -- 보고서
 - 저장된 검색(Bookmarks), 최근 검색 기록, 기관 업무용 빠른 검색, 폴더 범위 검색
 - 기관별 검색 폴더 추가, 로컬 개인정보 보호 안내, 키보드 중심 작업 흐름
 - 스토리지 분류, 대용량 파일, SHA-256 기반 중복 분석
-- CLI와 QR 기반 모바일 원격 검색
+- CLI와 QR 기반 모바일 원격 검색 (예전 Electron 판에만 있음)
 
 ## 개발
 

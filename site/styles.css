@@ -75,7 +75,7 @@ mark { padding: 0 1px; border-radius: 2px; background: var(--mark); color: inher
 .dl-blocks, .download-grid { display: flex; flex-direction: column; margin-top: 24px; border-top: 2px solid var(--ink); }
 .dl-block, .download-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 290px); gap: 4px 28px; align-items: start; padding: 22px 0; border-bottom: 1px solid var(--line); }
 .dl-block > *, .download-card > * { grid-column: 1; margin: 0; }
-.dl-block > .card-button, .download-card > .card-button { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
+.dl-block > .card-button, .download-card > .card-button { grid-column: 2; grid-row: 1 / span 4; align-self: center; padding-right: 12px; padding-left: 12px; white-space: nowrap; }
 .dl-block h2, .download-card h3 { margin: 0; font-size: 22px; }
 .dl-block small, .download-card small { color: var(--muted); font-size: 15px; }
 .card-topline { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
@@ -136,7 +136,7 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .doc-toc li, .doc-index li { break-inside: avoid; margin: 0; border-bottom: 1px solid var(--line); }
 .doc-toc a, .doc-index a { display: flex; flex-direction: column; justify-content: center; min-height: 48px; padding: 8px 0; color: var(--ink); text-decoration: none; }
 .doc-toc a:hover, .doc-index a:hover { color: var(--accent); }
-.doc-toc small { color: var(--muted); font-size: 14px; }
+.doc-toc small { margin-left: 10px; color: var(--muted); font-size: 14px; }
 .doc-toc, .doc-index { margin-top: 24px; }
 .doc-index-group h2, .doc-index-group h3 { margin: 24px 0 4px; font-size: 17px; }
 .doc-group { max-width: 760px; margin-top: 48px; padding-top: 24px; border-top: 2px solid var(--ink); }
@@ -248,7 +248,7 @@ body .dw-consent .dw-accept { border-color: var(--ink); background: var(--ink); 
   .doc-table td:first-child code { white-space: nowrap; }
   main a.doc-top { display: inline-flex; align-items: center; min-height: 44px; }
   .dl-block small > a { display: inline-flex; align-items: center; min-height: 44px; }
-  .doc-toc small { display: block; }
+  .doc-toc small { display: block; margin-left: 0; }
   .dl-links { align-items: center; }
 }
 @media (max-width: 640px) and (max-height: 420px) {

@@ -177,7 +177,7 @@ impl FastIndex {
                 .enumerate()
                 .filter(|(_, dir)| {
                     let dir = dir.to_lowercase();
-                    dir == full || dir.starts_with(&format!("{full}\\"))
+                    dir.strip_prefix(full.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with(['\\', '/']))
                 })
                 .map(|(id, _)| id as u32)
                 .collect();
@@ -614,6 +614,16 @@ mod tests {
         // Removing a folder hides what was inside it, and saving drops them.
         index.remove(r"C:\Docs", "Project");
         assert_eq!(index.search(&["plan".to_string()], 10, |_, _| true).1, 0);
+        let home = index.add_dir("/home/me");
+        index.push(home, "일", 0, 1, true);
+        let inner = index.add_dir("/home/me/일/안");
+        index.push(inner, "깊은 파일.txt", 5, 1, false);
+        let near = index.add_dir("/home/me/일정");
+        index.push(near, "남는 파일.txt", 5, 1, false);
+        index.remove("/home/me", "일");
+        assert_eq!(index.search(&["깊은".to_string()], 10, |_, _| true).1, 0);
+        assert_eq!(index.search(&["남는".to_string()], 10, |_, _| true).1, 1);
+        index.remove("/home/me/일정", "남는 파일.txt");
         let file = std::env::temp_dir().join(format!("dawith-live-{}.bin", std::process::id()));
         index.save(&file).unwrap();
         let loaded = FastIndex::load(&file).unwrap();

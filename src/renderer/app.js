@@ -266,7 +266,7 @@ function updateSearchTargetUI() {
     searchTargetTitle.textContent = '검색 위치가 없습니다';
     searchTargetDetail.textContent = '로컬 자동 검색 범위를 불러오는 중입니다.';
   } else if (externalRoots.length > 0) {
-    searchTargetTitle.textContent = '내 PC 로컬 + 서치 경로 전체';
+    searchTargetTitle.textContent = '내 PC + 추가한 위치 전체';
     searchTargetDetail.textContent = `로컬 전체 + 추가 경로 ${externalRoots.length}곳을 합쳐 검색합니다.`;
   } else {
     searchTargetTitle.textContent = '내 PC 로컬 파일 전체';
@@ -632,15 +632,88 @@ async function refreshHistory() {
   });
 }
 
+// Dialogs inside the window. The Mac webview has no alert/confirm/prompt: the
+// first shows nothing and the other two always answer "cancel".
+let askChain = Promise.resolve();
+
+function openAsk(message, options = {}) {
+  const run = () => new Promise(resolve => {
+    const modal = document.getElementById('askModal');
+    const title = document.getElementById('askTitle');
+    const body = document.getElementById('askBody');
+    const input = document.getElementById('askInput');
+    const ok = document.getElementById('askOk');
+    const cancel = document.getElementById('askCancel');
+    const [first, ...rest] = String(message).split('\n');
+    const detail = rest.join('\n').trim();
+    const wantsText = options.value !== undefined;
+    const previousFocus = document.activeElement;
+    title.textContent = first;
+    body.textContent = detail;
+    body.hidden = !detail;
+    input.hidden = !wantsText;
+    input.value = wantsText ? options.value : '';
+    ok.textContent = options.ok || '확인';
+    ok.className = `btn ${options.danger ? 'btn-danger' : 'btn-primary'}`;
+    cancel.hidden = Boolean(options.noticeOnly);
+
+    const close = value => {
+      modal.style.display = 'none';
+      document.removeEventListener('keydown', onKey, true);
+      ok.onclick = cancel.onclick = modal.onmousedown = null;
+      if (previousFocus && previousFocus.isConnected) previousFocus.focus();
+      resolve(value);
+    };
+    const accept = () => close(wantsText ? input.value : true);
+    const dismiss = () => close(wantsText ? null : false);
+    // Keys belong to the dialog, not to the file list behind it.
+    const onKey = event => {
+      event.stopPropagation();
+      if (event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        dismiss();
+      } else if (event.key === 'Enter' && document.activeElement !== cancel) {
+        event.preventDefault();
+        // After a click on the empty part of the dialog nothing has focus: a delete must not run then.
+        if (!options.danger || document.activeElement === ok) accept();
+      } else if (event.key === 'Tab') {
+        const stops = [input, cancel, ok].filter(element => !element.hidden);
+        const next = stops.indexOf(document.activeElement) + (event.shiftKey ? -1 : 1);
+        event.preventDefault();
+        stops[(next + stops.length) % stops.length].focus();
+      }
+    };
+    ok.onclick = accept;
+    cancel.onclick = dismiss;
+    document.addEventListener('keydown', onKey, true);
+    modal.style.display = 'flex';
+    if (wantsText) {
+      input.focus();
+      input.setSelectionRange(0, options.selectTo || input.value.length);
+    } else {
+      (options.danger ? cancel : ok).focus();
+    }
+  });
+  const answer = askChain.then(run);
+  askChain = answer.catch(() => {});
+  return answer;
+}
+
+const showNotice = message => openAsk(message, { noticeOnly: true });
+const askConfirm = (message, options) => openAsk(message, options);
+const askText = (message, value, options) => openAsk(message, { ...options, value });
+const errorText = error => String((error && error.message) || error);
+
 async function saveCurrentBookmark() {
   const query = getActiveQuery();
   if (!query && !scopeRoot) {
-    alert('먼저 저장할 검색어나 폴더 범위를 선택하세요.');
+    showNotice('먼저 저장할 검색어나 폴더 범위를 선택하세요.');
     searchInput.focus();
     return;
   }
   const defaultName = query || getPathLabel(scopeRoot);
-  const name = prompt('저장된 검색 이름을 입력하세요:', defaultName);
+  const name = await askText('저장할 검색 이름', defaultName, { ok: '저장' });
   if (!name) return;
   const result = await window.dawithAPI.addBookmark({
     name,
@@ -649,7 +722,7 @@ async function saveCurrentBookmark() {
     sortBy: currentSortBy,
     sortOrder: currentSortOrder
   });
-  if (!result.success) alert(`저장 실패: ${result.error}`);
+  if (!result.success) showNotice(`저장 실패: ${result.error}`);
   await refreshBookmarks();
 }
 
@@ -721,7 +794,7 @@ async function addSearchRoot() {
   } catch (error) {
     console.error('Failed to add search root:', error);
     setRootStatus('검색 위치를 추가하지 못했습니다.', 'error');
-    alert(`검색 위치를 추가하지 못했습니다.\n${error.message || error}`);
+    showNotice(`검색 위치를 추가하지 못했습니다.\n${error.message || error}`);
   } finally {
     setButtonBusy(button, false, '', '＋ 폴더·드라이브 선택');
   }
@@ -1048,13 +1121,13 @@ function renderResults(items, currentQuery, { renderAll = false } = {}) {
         selectRow(idx);
         row.classList.add('is-opening');
         setTimeout(() => row.classList.remove('is-opening'), 600);
-        openItem(item).catch(error => alert(error.message || error));
+        openItem(item);
         return;
       }
       // Clicking the path opens its folder with the file selected.
       if (e.target.closest('.path-link') && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
         selectRow(idx);
-        openItemFolder(item).catch(error => alert(error.message || error));
+        openItemFolder(item);
         return;
       }
       if (e.metaKey || e.ctrlKey) {
@@ -1209,20 +1282,39 @@ function getFullPath(item) {
 
 async function openItem(item) {
   if (!item) return;
-  const full = getFullPath(item);
-  await window.dawithAPI.openFile(full);
+  try {
+    await window.dawithAPI.openFile(getFullPath(item));
+  } catch (error) {
+    showNotice(`파일을 열지 못했습니다.\n${errorText(error)}`);
+  }
 }
 
 async function openItemFolder(item) {
   if (!item) return;
-  const full = getFullPath(item);
-  await window.dawithAPI.openFolder(full);
+  await openFolderPath(getFullPath(item));
+}
+
+async function openFolderPath(path) {
+  try {
+    await window.dawithAPI.openFolder(path);
+  } catch (error) {
+    showNotice(`폴더를 열지 못했습니다.\n${errorText(error)}`);
+  }
+}
+
+async function copyPathText(text) {
+  try {
+    const result = await window.dawithAPI.copyPath(text);
+    if (result && result.success === false) await navigator.clipboard.writeText(text);
+  } catch (error) {
+    showNotice('경로를 복사하지 못했습니다.\n잠시 뒤 다시 시도해 주세요.');
+  }
 }
 
 async function openConversionDialog(items, destinationDir = '') {
   const validItems = (items || []).filter(item => item && !item.isDir);
   if (!validItems.length) {
-    alert('변환할 파일을 선택하세요.');
+    showNotice('변환할 파일을 선택하세요.');
     return;
   }
   const paths = validItems.map(getFullPath);
@@ -1235,7 +1327,7 @@ async function openConversionDialog(items, destinationDir = '') {
   conversionLoading.hidden = false;
   conversionModal.style.display = 'flex';
 
-  const result = await window.dawithAPI.getConversionOptions(paths);
+  const result = await fileAction(() => window.dawithAPI.getConversionOptions(paths));
   conversionLoading.hidden = true;
   if (!result.success) {
     conversionStatus.textContent = result.error || '변환 메뉴를 준비하지 못했습니다.';
@@ -1260,19 +1352,17 @@ async function runConversion(operation) {
   conversionStatus.textContent = '변환 중… 원본 파일은 그대로 보존됩니다.';
   conversionStatus.classList.remove('error');
   conversionOptions.querySelectorAll('button').forEach(button => { button.disabled = true; });
-  const result = await window.dawithAPI.convertFiles(paths, operation, conversionDestination || undefined);
+  const result = await fileAction(() => window.dawithAPI.convertFiles(paths, operation, conversionDestination || undefined));
   if (!result.success) {
     conversionStatus.textContent = result.error || '변환에 실패했습니다.';
-    if (/암호|비밀번호|암호화/i.test(conversionStatus.textContent)) {
-      conversionStatus.classList.add('error');
-    }
+    conversionStatus.classList.add('error');
     conversionOptions.querySelectorAll('button').forEach(button => { button.disabled = false; });
     return;
   }
   conversionModal.style.display = 'none';
   conversionStatus.textContent = '';
   await executeSearch();
-  alert(`변환 완료\n${result.outputs.join('\n')}`);
+  showNotice(`변환 완료\n${result.outputs.join('\n')}`);
 }
 
 async function toggleItemStar(item) {
@@ -1286,9 +1376,8 @@ async function toggleItemStar(item) {
 async function showQuickLook(item) {
   if (!item) return;
   const full = getFullPath(item);
-  const icon = getFileIcon(item.ext, item.isDir);
 
-  document.getElementById('qlIcon').textContent = icon;
+  document.getElementById('qlIcon').innerHTML = fileIconHtml(item.ext, item.isDir);
   document.getElementById('qlName').textContent = item.name;
   document.getElementById('qlSize').textContent = item.isDir ? '폴더' : formatBytes(item.size);
   document.getElementById('qlPath').textContent = full;
@@ -1301,7 +1390,7 @@ async function showQuickLook(item) {
   const ext = (item.ext || '').toLowerCase();
 
   // Handle Images
-  const fileUrlResult = await window.dawithAPI.getFileUrl(full);
+  const fileUrlResult = await fileAction(() => window.dawithAPI.getFileUrl(full));
   const fileUrl = fileUrlResult.success ? fileUrlResult.url : '';
 
   if (fileUrl && ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext)) {
@@ -1320,7 +1409,7 @@ async function showQuickLook(item) {
   }
 
   // Handle Text / Code / Documents
-  const res = await window.dawithAPI.getFileContent(full);
+  const res = await fileAction(() => window.dawithAPI.getFileContent(full));
   if (res.success) {
     bodyEl.innerHTML = `<pre>${escapeHtml(res.content)}</pre>`;
   } else {
@@ -1414,10 +1503,12 @@ if (toolsButton && toolsMenu) {
 if (window.__TAURI__) {
   ['#btnRemoteServer', '#btnEvidenceAnalyzer', '#btnExport',
     '[data-action="open-remote"]', '[data-action="open-evidence"]',
-    '[data-action="export-csv"]', '[data-action="export-efu"]'
+    '[data-action="export-csv"]', '[data-action="export-efu"]', '#shortcutGlobal'
   ].forEach(selector => {
     const element = document.querySelector(selector);
-    if (element) element.style.display = 'none';
+    // Opening the command palette shows its items again, so take those out.
+    if (element?.matches('.cmd-item')) element.remove();
+    else if (element) element.style.display = 'none';
   });
 } else {
   document.querySelectorAll('.tauri-only').forEach(element => { element.style.display = 'none'; });
@@ -1486,13 +1577,13 @@ async function applyContentIndex(enabled, roots) {
   try {
     renderContentIndex(await window.dawithAPI.setContentIndex(enabled, roots));
   } catch (error) {
-    alert(`본문 검색 설정을 바꾸지 못했습니다.\n${error.message || error}`);
+    showNotice(`본문 검색 설정을 바꾸지 못했습니다.\n${error.message || error}`);
   }
 }
 
 if (btnContentIndexToggle) {
   const turnContentIndexOff = async () => {
-    if (!window.confirm('본문 검색을 끌까요?\n\n이 PC에 저장해 둔 문서 내용이 바로 모두 지워집니다. 파일 이름 검색은 그대로입니다.')) return;
+    if (!await askConfirm('본문 검색을 끌까요?\n\n이 PC에 저장해 둔 문서 내용이 바로 모두 지워집니다. 파일 이름 검색은 그대로입니다.', { ok: '끄기' })) return;
     await applyContentIndex(false, null);
   };
 
@@ -1505,7 +1596,8 @@ if (btnContentIndexToggle) {
     contentIndexAgree.checked = false;
     btnConfirmContentIndex.disabled = true;
     contentIndexModal.style.display = 'flex';
-    contentIndexAgree.focus();
+    contentIndexModal.querySelector('.modal-body').scrollTop = 0;
+    contentIndexAgree.focus({ preventScroll: true });
   };
 
   btnContentIndexToggle.addEventListener('click', async () => {
@@ -1551,10 +1643,10 @@ if (btnContentIndexToggle) {
     if (!button) return;
     const roots = (contentIndexState?.roots || []).filter(root => root !== button.dataset.removeContentRoot);
     if (!roots.length) {
-      alert('본문을 읽을 폴더가 하나는 있어야 합니다. 모두 빼려면 "본문 검색 끄기"를 누르세요.');
+      showNotice('본문을 읽을 폴더가 하나는 있어야 합니다. 모두 빼려면 "본문 검색 끄기"를 누르세요.');
       return;
     }
-    if (!window.confirm(`이 폴더의 문서 내용을 본문 검색에서 뺄까요?\n${button.dataset.removeContentRoot}\n\n파일은 삭제되지 않고, 저장해 둔 내용만 지워집니다.`)) return;
+    if (!await askConfirm(`이 폴더의 문서 내용을 본문 검색에서 뺄까요?\n${button.dataset.removeContentRoot}\n\n파일은 삭제되지 않고, 저장해 둔 내용만 지워집니다.`, { ok: '빼기' })) return;
     await applyContentIndex(true, roots);
   });
 }
@@ -1586,6 +1678,8 @@ document.addEventListener('keydown', (e) => {
 
   // Close modals on Escape
   if (e.key === 'Escape') {
+    conversionModal.style.display = 'none';
+    contentIndexModal.style.display = 'none';
     cmdPaletteModal.style.display = 'none';
     remoteModal.style.display = 'none';
     storageModal.style.display = 'none';
@@ -1614,12 +1708,29 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
+  if (cmdPaletteModal.style.display === 'flex') {
+    if (e.key === 'Enter' && !e.isComposing) {
+      e.preventDefault();
+      [...cmdPaletteList.querySelectorAll('.cmd-item')].find(item => item.offsetParent)?.click();
+    }
+    return;
+  }
+
+  // Keys below act on the file list. Leave them alone while a dialog is open,
+  // while typing in another field, and on a button reached with Tab.
+  const active = document.activeElement;
+  if ([...document.querySelectorAll('.modal-overlay')].some(modal => modal.style.display === 'flex')) return;
+  if (active !== searchInput && active?.matches('input, textarea, select')) return;
+  if ((e.key === 'Enter' || e.code === 'Space') && active?.matches('button:focus-visible, a:focus-visible')) return;
+
   // If focus in searchInput, let Up/Down navigate table without losing focus
   if (e.key === 'ArrowDown') {
     e.preventDefault();
+    if (active?.matches('button')) active.blur();
     selectRow(Math.min(selectedIndex + 1, searchResults.length - 1));
   } else if (e.key === 'ArrowUp') {
     e.preventDefault();
+    if (active?.matches('button')) active.blur();
     selectRow(Math.max(selectedIndex - 1, 0));
   } else if (e.key === 'Enter') {
     if (selectedIndex >= 0 && searchResults[selectedIndex]) {
@@ -1637,6 +1748,8 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'F2' && selectedIndex >= 0) {
     renameItemPrompt(searchResults[selectedIndex]);
   } else if (e.key === 'Delete' && selectedIndex >= 0) {
+    // In the search box Delete still edits the text; at its end it means the file.
+    if (active === searchInput && (searchInput.selectionStart !== searchInput.selectionEnd || searchInput.selectionEnd < searchInput.value.length)) return;
     deleteItemPrompt(searchResults[selectedIndex]);
   } else if (primaryModifier && e.key === 'c' && document.activeElement !== searchInput && selectedIndex >= 0) {
     copySelectedPaths();
@@ -1644,94 +1757,133 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Rename / Delete
+function siblingPath(item, name) {
+  const separator = item.path.endsWith('\\') || item.path.endsWith('/')
+    ? ''
+    : (item.path.includes('\\') ? '\\' : '/');
+  return item.path + separator + name;
+}
+
+// The backend answers { success, error }; anything thrown becomes the same shape.
+async function fileAction(action) {
+  try {
+    return await action();
+  } catch (error) {
+    return { success: false, error: errorText(error) };
+  }
+}
+
+const NAME_NOT_ALLOWED = /[\\/:*?"<>|]/;
+
 async function renameItemPrompt(item) {
   if (!item) return;
-  const oldFull = getFullPath(item);
-  const newName = prompt('새 파일/폴더 이름을 입력하세요:', item.name);
-  if (newName && newName !== item.name) {
-    const separator = item.path.endsWith('\\') || item.path.endsWith('/')
-      ? ''
-      : (item.path.includes('\\') ? '\\' : '/');
-    const newFull = item.path + separator + newName;
-    const res = await window.dawithAPI.renameFile(oldFull, newFull);
-    if (res.success) {
-      item.name = newName;
-      executeSearch();
-    } else {
-      alert('이름 변경 실패: ' + res.error);
-    }
+  let suggested = item.name;
+  for (;;) {
+    // Select the name without its extension, as Explorer and Finder do.
+    const dot = item.isDir ? -1 : suggested.lastIndexOf('.');
+    const answer = await askText('새 이름', suggested, { ok: '이름 변경', selectTo: dot > 0 ? dot : undefined });
+    if (answer === null) return;
+    const newName = answer.trim();
+    if (!newName || newName === item.name) return;
+    const result = NAME_NOT_ALLOWED.test(newName)
+      ? { success: false, error: '이름에는 \\ / : * ? " < > | 를 쓸 수 없습니다.' }
+      : await fileAction(() => window.dawithAPI.renameFile(getFullPath(item), siblingPath(item, newName)));
+    if (result.success) break;
+    await showNotice(`이름을 바꾸지 못했습니다.\n${result.error}`);
+    suggested = newName;
   }
+  executeSearch();
+}
+
+// Shared and external folders often have no trash of their own.
+function trashNote(items) {
+  return items.some(item => /^(\\\\|\/Volumes\/)/.test(getFullPath(item)))
+    ? '\n\n공유폴더·외장 디스크의 파일은 휴지통에 남지 않고 바로 지워질 수 있습니다.'
+    : '';
 }
 
 async function deleteItemPrompt(item) {
   if (!item) return;
-  const full = getFullPath(item);
-  if (confirm(`'${item.name}' 항목을 휴지통으로 이동하시겠습니까?`)) {
-    const res = await window.dawithAPI.deleteFile(full);
-    if (res.success) {
-      executeSearch();
-    } else {
-      alert('삭제 실패: ' + res.error);
-    }
-  }
+  if (!await askConfirm(`휴지통으로 옮길까요?\n${item.name}${trashNote([item])}`, { ok: '휴지통으로 이동', danger: true })) return;
+  const result = await fileAction(() => window.dawithAPI.deleteFile(getFullPath(item)));
+  if (result.success) executeSearch();
+  else showNotice(`지우지 못했습니다.\n${result.error}`);
 }
 
 async function copySelectedPaths() {
   const items = getSelectedItems();
   if (!items.length) return;
-  await window.dawithAPI.copyPath(items.map(getFullPath).join('\n'));
+  await copyPathText(items.map(getFullPath).join('\n'));
 }
 
 async function batchRenameSelected() {
   const items = getSelectedItems().filter(item => item && !item.isDir);
   if (!items.length) {
-    alert('파일을 두 개 이상 선택하세요. 폴더는 일괄 이름 변경에서 제외됩니다.');
+    showNotice('파일을 두 개 이상 선택하세요. 폴더는 일괄 이름 변경에서 제외됩니다.');
     return;
   }
-  const template = prompt('이름 형식을 입력하세요. {name}=기존 이름, {n}=순번, {ext}=확장자', '{name}_{n}.{ext}');
+  const template = await askText('이름 일괄 변경\n{name} 원래 이름 · {n} 순번 · {ext} 확장자', '{name}_{n}.{ext}', { ok: '다음' });
   if (!template) return;
-  if (!confirm(`${items.length}개 파일의 이름을 변경하시겠습니까?`)) return;
-
-  let success = 0;
-  for (const [index, item] of items.entries()) {
+  const plans = items.map((item, index) => {
     const extension = item.ext || '';
     const stem = extension ? item.name.slice(0, -(extension.length + 1)) : item.name;
-    const newName = template
-      .replace(/\{name\}/gi, stem)
+    const name = template
+      .replace(/\{name\}/gi, () => stem)
       .replace(/\{n\}/gi, String(index + 1).padStart(2, '0'))
-      .replace(/\{ext\}/gi, extension);
-    if (!newName || newName === item.name || /[\\/:*?"<>|]/.test(newName)) continue;
-    const separator = item.path.endsWith('\\') || item.path.endsWith('/') ? '' : (item.path.includes('\\') ? '\\' : '/');
-    const result = await window.dawithAPI.renameFile(getFullPath(item), item.path + separator + newName);
+      .replace(/\{ext\}/gi, () => extension)
+      .trim()
+      .replace(/\.+$/, '');
+    return { item, name };
+  });
+  if (!await askConfirm(`${items.length}개 파일의 이름을 바꿀까요?\n${plans[0].item.name} → ${plans[0].name}`, { ok: '이름 변경' })) return;
+
+  let success = 0;
+  const failures = [];
+  for (const { item, name } of plans) {
+    if (name === item.name) continue;
+    const result = !name || NAME_NOT_ALLOWED.test(name)
+      ? { success: false, error: '이름에 쓸 수 없는 글자가 있습니다.' }
+      : await fileAction(() => window.dawithAPI.renameFile(getFullPath(item), siblingPath(item, name)));
     if (result.success) success++;
+    else failures.push(`${item.name}: ${result.error}`);
   }
   selectedIndexes = new Set();
   updateSelectionUI();
   await executeSearch();
-  alert(`${success}개 파일의 이름을 변경했습니다. 충돌하거나 건너뛴 파일: ${items.length - success}개`);
+  showBatchResult(`${success}개 파일의 이름을 바꿨습니다.`, failures);
+}
+
+function showBatchResult(done, failures) {
+  if (!failures.length) return showNotice(done);
+  const more = failures.length > 5 ? `\n외 ${failures.length - 5}개` : '';
+  return showNotice(`${done} ${failures.length}개는 그대로 두었습니다.\n${failures.slice(0, 5).join('\n')}${more}`);
 }
 
 async function deleteSelectedItems() {
   const items = getSelectedItems();
   if (!items.length) return;
-  if (!confirm(`${items.length}개 항목을 휴지통으로 이동하시겠습니까?`)) return;
+  const names = items.slice(0, 5).map(item => item.name).join('\n') + (items.length > 5 ? `\n외 ${items.length - 5}개` : '');
+  if (!await askConfirm(`${items.length}개 항목을 휴지통으로 옮길까요?\n${names}${trashNote(items)}`, { ok: '휴지통으로 이동', danger: true })) return;
   let success = 0;
+  const failures = [];
   for (const item of items) {
-    const result = await window.dawithAPI.deleteFile(getFullPath(item));
+    const result = await fileAction(() => window.dawithAPI.deleteFile(getFullPath(item)));
     if (result.success) success++;
+    else failures.push(`${item.name}: ${result.error}`);
   }
   selectedIndexes = new Set();
   updateSelectionUI();
   await executeSearch();
-  alert(`${success}개 항목을 휴지통으로 이동했습니다.`);
+  showBatchResult(`${success}개 항목을 휴지통으로 옮겼습니다.`, failures);
 }
 
 // Context Menu Setup
 function showContextMenu(x, y, item) {
   currentContextItem = item;
-  contextMenu.style.left = `${Math.min(x, window.innerWidth - 200)}px`;
-  contextMenu.style.top = `${Math.min(y, window.innerHeight - 250)}px`;
   contextMenu.style.display = 'block';
+  // Measure the menu so the last items (rename, delete) stay on screen.
+  contextMenu.style.left = `${Math.max(8, Math.min(x, window.innerWidth - contextMenu.offsetWidth - 8))}px`;
+  contextMenu.style.top = `${Math.max(8, Math.min(y, window.innerHeight - contextMenu.offsetHeight - 8))}px`;
 }
 
 document.addEventListener('click', (e) => {
@@ -1753,7 +1905,7 @@ document.getElementById('ctxConvert').addEventListener('click', () => {
   if (currentContextItem) openConversionDialog([currentContextItem]);
 });
 document.getElementById('ctxCopyPath').addEventListener('click', () => {
-  if (currentContextItem) window.dawithAPI.copyPath(getFullPath(currentContextItem));
+  if (currentContextItem) copyPathText(getFullPath(currentContextItem));
 });
 document.getElementById('ctxStar').addEventListener('click', () => {
   if (currentContextItem) toggleItemStar(currentContextItem);
@@ -1761,12 +1913,20 @@ document.getElementById('ctxStar').addEventListener('click', () => {
 document.getElementById('ctxTag').addEventListener('click', async () => {
   if (!currentContextItem) return;
   const full = getFullPath(currentContextItem);
-  const currentTags = (currentContextItem.tags || []).join(', ');
-  const newTag = prompt('태그를 입력하세요 (쉼표로 구분):', currentTags);
-  if (newTag !== null) {
-    await window.dawithAPI.addTag(full, newTag);
-    executeSearch();
-  }
+  const before = currentContextItem.tags || [];
+  const answer = await askText('태그\n쉼표로 나누어 여러 개를 달 수 있습니다. 띄어쓰기는 _로 바뀝니다.', before.join(', '), { ok: '저장' });
+  if (answer === null) return;
+  const after = [...new Set(answer.split(',').map(tag => tag.trim().replace(/^#+/, '').replace(/\s+/g, '_').slice(0, 40)).filter(Boolean))];
+  const result = await fileAction(async () => {
+    for (const tag of before.filter(tag => !after.includes(tag))) await window.dawithAPI.removeTag(full, tag);
+    for (const tag of after.filter(tag => !before.includes(tag))) {
+      const added = await window.dawithAPI.addTag(full, tag);
+      if (added && added.success === false) return added;
+    }
+    return { success: true };
+  });
+  if (!result.success) showNotice(`태그를 저장하지 못했습니다.\n${result.error}`);
+  executeSearch();
 });
 document.getElementById('ctxRename').addEventListener('click', () => {
   if (currentContextItem) renameItemPrompt(currentContextItem);
@@ -1826,6 +1986,8 @@ document.getElementById('filterTabs').addEventListener('click', (e) => {
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     e.target.classList.add('active');
     currentFilter = e.target.dataset.filter || '';
+    resultsContainer.classList.toggle('is-body', currentFilter === 'body:');
+    updateTableMinWidth();
     scopeRoot = '';
     updateScopeUI();
     setActivePreset('');
@@ -2094,7 +2256,7 @@ document.getElementById('btnCloseRemote').addEventListener('click', () => {
 document.getElementById('btnCopyRemoteUrl').addEventListener('click', () => {
   const url = document.getElementById('remoteUrlInput').value;
   window.dawithAPI.copyPath(url);
-  alert('원격 접속 URL이 클립보드에 복사되었습니다: ' + url);
+  showNotice('원격 접속 URL이 클립보드에 복사되었습니다: ' + url);
 });
 
 // Storage Analyzer Modal
@@ -2192,8 +2354,8 @@ document.getElementById('btnRunEvidence').addEventListener('click', async () => 
 btnSaveEvidence.addEventListener('click', async () => {
   if (!lastEvidenceReport) return;
   const result = await window.dawithAPI.saveAnalysisReport();
-  if (result.success) alert(`증거 보고서를 저장했습니다.\n${result.filePath}`);
-  else if (!result.canceled) alert(`저장 실패: ${result.error}`);
+  if (result.success) showNotice(`증거 보고서를 저장했습니다.\n${result.filePath}`);
+  else if (!result.canceled) showNotice(`저장 실패: ${result.error}`);
 });
 
 function storageError(data, fallback) {
@@ -2230,7 +2392,7 @@ async function loadStorageOverview(refresh = false) {
   storageBody.innerHTML = `
     <div class="storage-summary">
       <h4>전체 색인 파일: ${data.totalFiles.toLocaleString()}개 (${formatBytes(data.totalBytes)})</h4>
-      <p>카테고리별 디스크 사용량 현황입니다.${data.indexing ? ' 색인 중이라 숫자가 계속 늘어날 수 있습니다.' : ''}</p>
+      <p>카테고리별 디스크 사용량 현황입니다.${data.indexing ? ' 색인 중이라 숫자가 계속 늘어날 수 있습니다.' : ''}${data.notice ? ` ${escapeHtml(data.notice)}` : ''}</p>
     </div>
     <div class="storage-category-bar">
       <div class="storage-seg seg-doc" style="width: ${share(cats.documents.bytes)}%" title="문서"></div>
@@ -2242,7 +2404,7 @@ async function loadStorageOverview(refresh = false) {
       <div class="storage-seg seg-other" style="width: ${share(cats.others.bytes)}%" title="기타"></div>
     </div>
     <div class="storage-category-grid">
-      ${Object.values(cats).map(c => `
+      ${['documents', 'pictures', 'videos', 'audio', 'compressed', 'executables', 'others'].map(key => cats[key]).map(c => `
         <div class="storage-category-card">
           <div class="storage-category-label">${escapeHtml(c.label)}</div>
           <div class="storage-category-size">${formatBytes(c.bytes)}</div>
@@ -2279,8 +2441,9 @@ document.getElementById('tabDuplicates').addEventListener('click', async (e) => 
   const partialNote = res.partial
     ? `<p class="duplicate-note">시간 제한으로 절약 효과가 큰 후보 ${res.checkedGroups.toLocaleString()}/${res.candidateGroups.toLocaleString()}개 묶음까지만 확인했습니다.</p>`
     : '';
+  const scopeNote = res.notice ? `<p class="duplicate-note">${escapeHtml(res.notice)}</p>` : '';
   if (res.groups.length === 0) {
-    storageBody.innerHTML = `<div class="storage-empty storage-empty-success">1MB 이상 중복 파일이 없습니다.</div>${partialNote}`;
+    storageBody.innerHTML = `<div class="storage-empty storage-empty-success">1MB 이상 중복 파일이 없습니다.</div>${scopeNote}${partialNote}`;
     return;
   }
   const totalGroups = res.totalGroups || res.groups.length;
@@ -2291,7 +2454,7 @@ document.getElementById('tabDuplicates').addEventListener('click', async (e) => 
       발견된 중복 그룹: <strong>${totalGroups.toLocaleString()}개</strong> · 절약 가능한 공간: <strong>${formatBytes(res.totalWastedBytes)}</strong>
     </div>
     <p class="duplicate-note">1MB 이상 파일 중 크기와 내용이 같은 파일입니다. 16MB가 넘는 파일은 처음·중간·끝 부분을 비교합니다.${shownNote}</p>
-    ${partialNote}
+    ${scopeNote}${partialNote}
     <div class="duplicate-list">
       ${res.groups.map(grp => `
         <div class="duplicate-group">
@@ -2310,7 +2473,7 @@ document.getElementById('tabDuplicates').addEventListener('click', async (e) => 
     </div>
   `;
   storageBody.querySelectorAll('[data-open-duplicate-folder]').forEach(button => {
-    button.addEventListener('click', () => window.dawithAPI.openFolder(button.dataset.openDuplicateFolder));
+    button.addEventListener('click', () => openFolderPath(button.dataset.openDuplicateFolder));
   });
 });
 
@@ -2337,9 +2500,9 @@ document.getElementById('tabLargestFiles').addEventListener('click', async (e) =
           ${data.topLargest.map((f, i) => `
             <tr>
               <td>#${i + 1}</td>
-              <td style="font-weight:600; color:#38bdf8;">${escapeHtml(f.name)}</td>
-              <td style="color:#f59e0b; font-weight:bold;">${formatBytes(f.size)}</td>
-              <td style="color:#64748b; font-size:11px;">${escapeHtml(f.path)}</td>
+              <td style="font-weight:600;">${escapeHtml(f.name)}</td>
+              <td style="color:var(--accent); font-weight:bold;">${formatBytes(f.size)}</td>
+              <td style="color:var(--text-muted); font-size:11px;">${escapeHtml(f.path)}</td>
               <td><button class="btn btn-sm btn-ghost" type="button" data-open-largest-folder="${escapeHtml(getFullPath(f))}">위치</button></td>
             </tr>
           `).join('')}
@@ -2348,7 +2511,7 @@ document.getElementById('tabLargestFiles').addEventListener('click', async (e) =
     </div>
   `;
   storageBody.querySelectorAll('[data-open-largest-folder]').forEach(button => {
-    button.addEventListener('click', () => window.dawithAPI.openFolder(button.dataset.openLargestFolder));
+    button.addEventListener('click', () => openFolderPath(button.dataset.openLargestFolder));
   });
 });
 
@@ -2360,12 +2523,12 @@ function setStorageTabActive(btn) {
 // Export Dialog
 document.getElementById('btnExport').addEventListener('click', async () => {
   if (searchResults.length === 0) {
-    alert('내보낼 검색 결과가 없습니다.');
+    showNotice('내보낼 검색 결과가 없습니다.');
     return;
   }
   const res = await window.dawithAPI.exportResults('csv', searchResults);
   if (res.success) {
-    alert(`성공적으로 저장되었습니다:\n${res.filePath} (${res.count}개 항목)`);
+    showNotice(`성공적으로 저장되었습니다:\n${res.filePath} (${res.count}개 항목)`);
   }
 });
 
@@ -2469,10 +2632,10 @@ document.getElementById('rootsList').addEventListener('click', async event => {
   const question = isLocal
     ? `이 드라이브를 검색에서 뺄까요?\n${root}\n\n파일은 삭제되지 않습니다. 아래 '검색에서 뺀 드라이브'에서 언제든 다시 포함할 수 있습니다.`
     : `이 검색 위치를 제거할까요?\n${root}\n\n파일은 삭제되지 않습니다.`;
-  if (!window.confirm(question)) return;
+  if (!await askConfirm(question, { ok: isLocal ? '빼기' : '제거' })) return;
   const roots = (config.roots || []).filter(item => item !== root);
   if (!roots.length) {
-    alert('검색 위치는 한 곳 이상 필요합니다. 다른 위치를 먼저 추가하세요.');
+    showNotice('검색 위치는 한 곳 이상 필요합니다. 다른 위치를 먼저 추가하세요.');
     return;
   }
   const localRoots = (config.localRoots || []).filter(item => item !== root);
@@ -2543,7 +2706,7 @@ document.getElementById('syntaxHintBtn').addEventListener('click', () => {
   window.dawithAPI.openGuide().then(result => {
     if (!result?.success) throw new Error(result?.error || '사용 안내를 열지 못했습니다.');
   }).catch(() => {
-    window.alert('사용 안내 페이지를 열지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.');
+    showNotice('사용 안내 페이지를 열지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.');
   });
 });
 document.getElementById('btnCloseSyntax').addEventListener('click', () => {
@@ -2553,11 +2716,14 @@ document.getElementById('btnCloseSyntax').addEventListener('click', () => {
 // Titlebar Controls
 document.getElementById('btnMinimize').addEventListener('click', () => window.dawithAPI.minimizeWindow());
 document.getElementById('btnMaximize').addEventListener('click', () => window.dawithAPI.maximizeWindow());
-document.getElementById('btnClose').addEventListener('click', () => {
+document.getElementById('btnClose').addEventListener('click', async () => {
   // The window goes to the tray and indexing keeps running; say so once.
   if (localStorage.getItem('dawith-tray-hint') !== '1') {
     localStorage.setItem('dawith-tray-hint', '1');
-    alert('창을 닫아도 Dawith Search는 화면 오른쪽 아래 알림 영역(트레이)에서 파일 목록을 계속 준비하고 최신으로 유지합니다.\n\n다시 열려면 트레이 아이콘을 누르고, 완전히 끄려면 트레이 아이콘을 오른쪽 클릭해 [종료]를 누르세요.');
+    const mac = /Mac/.test(navigator.platform);
+    await showNotice(mac
+      ? '창을 닫아도 계속 켜져 있습니다.\nDawith Search는 화면 위 메뉴 막대에서 파일 목록을 계속 최신으로 유지합니다.\n\n다시 열려면 메뉴 막대의 아이콘을 누르고, 완전히 끄려면 아이콘을 오른쪽 클릭해 [종료]를 누르세요.'
+      : '창을 닫아도 계속 켜져 있습니다.\nDawith Search는 화면 오른쪽 아래 알림 영역(트레이)에서 파일 목록을 계속 준비하고 최신으로 유지합니다.\n\n다시 열려면 트레이 아이콘을 누르고, 완전히 끄려면 트레이 아이콘을 오른쪽 클릭해 [종료]를 누르세요.');
   }
   window.dawithAPI.closeWindow();
 });
@@ -2701,6 +2867,8 @@ async function initBackendStatus() {
   try {
     const status = await window.dawithAPI.getBackendStatus();
     if (backendStatus) backendStatus.textContent = status.label || '로컬 색인';
+    // The setting is about a Windows service only.
+    if (/Mac|Linux/.test(navigator.platform)) document.getElementById('nativeEngineSetting').style.display = 'none';
     if (status.backend === 'spotlight') titlebarStatus.textContent = 'Spotlight 사용 중';
     const nativeEngineStatus = document.getElementById('nativeEngineStatus');
     const installGozButton = document.getElementById('btnInstallGoz');

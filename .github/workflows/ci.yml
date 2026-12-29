@@ -182,6 +182,10 @@ jobs:
       - name: Open the hosted guide through the native OS handler
         if: matrix.os != 'ubuntu-22.04'
         run: cargo test --manifest-path src-tauri/Cargo.toml guide_url_uses_the_hosted_vercel_help_page -- --nocapture
+      # Renaming and the clipboard behave differently on each system.
+      - name: Rename and copy paths on this system
+        if: matrix.os != 'ubuntu-22.04'
+        run: cargo test --manifest-path src-tauri/Cargo.toml -- --nocapture rename_never_replaces_another_file copied_paths_keep_korean_text stars_and_tags_follow_a_renamed_file_or_folder
       - name: Verify Tauri package contents
         run: npm run verify:tauri
       - name: Upload Tauri artifacts

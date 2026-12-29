@@ -18,6 +18,7 @@ fn calendar_range(value: &str, today: NaiveDate) -> Option<(NaiveDate, NaiveDate
         Some((from, from.checked_add_months(Months::new(1))?))
     };
     match value {
+        "yesterday" => Some((today.pred_opt()?, today)),
         "thisyear" => year(today.year()),
         "lastyear" => year(today.year() - 1),
         "thismonth" => month(today.year(), today.month()),
@@ -180,7 +181,7 @@ impl NameQuery {
             }
             if let Some(value) = lower.strip_prefix("dm:") {
                 match value {
-                    "today" | "yesterday" => parsed.modified_within.push(86_400),
+                    "today" => parsed.modified_within.push(86_400),
                     "lastweek" => parsed.modified_within.push(7 * 86_400),
                     _ => {
                         if let Some((from, to)) = calendar_range(value, Local::now().date_naive()) {
@@ -529,6 +530,7 @@ mod tests {
         let range = |value: &str| calendar_range(value, today);
         assert_eq!(range("thisyear"), Some((day(2027, 1, 1), day(2028, 1, 1))));
         assert_eq!(range("lastyear"), Some((day(2026, 1, 1), day(2027, 1, 1))));
+        assert_eq!(range("yesterday"), Some((day(2026, 12, 31), day(2027, 1, 1))));
         assert_eq!(range("lastmonth"), Some((day(2026, 12, 1), day(2027, 1, 1))));
         assert_eq!(range("thismonth"), Some((day(2027, 1, 1), day(2027, 2, 1))));
         assert_eq!(range("2028-02"), Some((day(2028, 2, 1), day(2028, 3, 1))));

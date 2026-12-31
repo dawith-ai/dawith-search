@@ -97,6 +97,7 @@ table { width: 100%; border-collapse: collapse; font-size: 16px; }
 th, td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { border-bottom: 2px solid var(--ink); font-size: 15px; }
 td.num, th.num { text-align: right; white-space: nowrap; }
+.doc-table td code { white-space: nowrap; }
 .dl-row-match td { background: #fdf4d6; }
 .dl-hashes { max-width: 100%; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); white-space: pre-wrap; word-break: break-all; }
 
@@ -240,6 +241,12 @@ body .dw-consent .dw-accept { border-color: var(--ink); background: var(--ink); 
   .dl-table td.num { text-align: left; }
   .dl-table td::before { content: attr(data-label) " "; color: var(--muted); font-size: 14px; }
   .doc-table td, .doc-table th { padding-right: 8px; }
+  /* 세 칸 표는 좁은 화면에서 뜻을 아랫줄로 내린다 */
+  .doc-table-3 tr { display: grid; grid-template-columns: 7rem 1fr; border-bottom: 1px solid var(--line); }
+  .doc-table-3 thead tr { border-bottom: 2px solid var(--ink); }
+  .doc-table-3 td, .doc-table-3 th { border: 0; }
+  .doc-table-3 td:nth-child(3) { grid-column: 1 / -1; padding-top: 0; }
+  .doc-table-3 th:nth-child(3) { display: none; }
   /* 광고 쿠키 안내: 글 두 줄과 단추 한 줄. 키보드로 화면이 낮아지면 떠 있지 않고 글 끝에 놓인다. */
   body.dw-has-consent { padding-bottom: 116px; }
   body .dw-consent { left: 0; right: 0; bottom: 0; display: block; max-width: none; padding: 8px 16px; border-width: 1px 0 0; border-radius: 0; box-shadow: none; font-size: 15px; line-height: 20px; }
@@ -250,7 +257,6 @@ body .dw-consent .dw-accept { border-color: var(--ink); background: var(--ink); 
   body .dw-consent button { padding: 7px 12px; font-size: 15px; white-space: nowrap; }
   /* 손가락으로 누르는 링크: 줄 간격은 그대로 두고 누르는 자리만 넓힌다 */
   main li > a, main td > a, main dd a, main .doc-callout a, .download-card small > a, .doc-top a, .doc-more a, .site-footer span > a { padding-block: 9px; }
-  .doc-table td:first-child code { white-space: nowrap; }
   main a.doc-top { display: inline-flex; align-items: center; min-height: 44px; }
   .dl-block small > a { display: inline-flex; align-items: center; min-height: 44px; }
   .doc-toc small { display: block; margin-left: 0; }

@@ -2201,6 +2201,7 @@ body.ui-simple .status-bar { padding-left: max(24px, calc((100vw - 860px) / 2));
 
 .mode-choice-overlay { z-index: 20; }
 .mode-choice-dialog { max-width: 620px; padding: 30px; text-align: center; }
+.modal-dialog { word-break: keep-all; overflow-wrap: anywhere; }
 .mode-choice-mark { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(20, 50, 70, .14); }
 .mode-choice-mark img { width: 100%; height: 100%; object-fit: cover; }
 .mode-choice-dialog h3 { margin: 7px 0 5px; font-size: 22px; letter-spacing: -.04em; }
